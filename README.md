@@ -14,7 +14,7 @@
 一个 12MB 的 Windows 常驻守护，一个 20.5KB 的 Android 轻量版。<br>
 给老设备续命，也给新设备压住后台。
 
-[下载发布版](https://github.com/OWNER/XGSystemEngine/releases/latest) ·
+[下载发布版](https://github.com/XweXG/XGSystemEngine/releases/latest) ·
 [源码结构](#源码结构) ·
 [构建方法](#构建) ·
 [English](#english)
@@ -57,12 +57,12 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
-| Windows 10 / 11 x64 | [`XSE-Setup-1.0.0-Win10-11.exe`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win10-11.exe) | **48.4 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
-| Windows 7 / 8.x x64 | [`XSE-Setup-1.0.0-Win7-8.exe`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
-| Windows 10 / 11 便携 | [`XSE-Portable-1.0.0-Win10-11.zip`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win10-11.zip) | **67.5 MB** | 不想安装、放 U 盘即用 |
-| Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
-| Android 标准版 | [`XSE-Full-1.0.0.apk`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Full-1.0.0.apk) | **24.5 KB** | Android 7.0+ 手机 / 平板 |
-| Android 轻量版 | [`XSE-Lite-1.0.0.apk`](https://github.com/OWNER/XGSystemEngine/releases/download/v1.0.0/XSE-Lite-1.0.0.apk) | **20.5 KB** | Android 4.4+ 老手机 / 低内存设备 / 手表 |
+| Windows 10 / 11 x64 | [`XSE-Setup-1.0.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win10-11.exe) | **48.4 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
+| Windows 7 / 8.x x64 | [`XSE-Setup-1.0.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
+| Windows 10 / 11 便携 | [`XSE-Portable-1.0.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win10-11.zip) | **67.5 MB** | 不想安装、放 U 盘即用 |
+| Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
+| Android 标准版 | [`XSE-Full-1.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Full-1.0.0.apk) | **24.5 KB** | Android 7.0+ 手机 / 平板 |
+| Android 轻量版 | [`XSE-Lite-1.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Lite-1.0.0.apk) | **20.5 KB** | Android 4.4+ 老手机 / 低内存设备 / 手表 |
 
 ### 30 秒上手
 
@@ -310,3 +310,4 @@ If XSE makes your old machine feel younger, a **Star** helps more people find it
 Made for the machines you already own.
 
 </div>
+
