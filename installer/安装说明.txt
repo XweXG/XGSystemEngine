@@ -1,0 +1,31 @@
+XG SYSTEM ENGINE 1.0.0 · 安装说明
+
+一、Windows
+  Win10/11 安装包：XSE-Setup-1.0.0-Win10-11.exe
+    - 自带 .NET 8 运行时，无需额外安装 .NET
+    - 默认装到 %LOCALAPPDATA%\Programs\XGSystemEngine，当前用户权限，不需要管理员
+    - 安装后从开始菜单或桌面快捷方式启动
+
+  Win7/8 安装包：XSE-Setup-1.0.0-Win7-8.exe
+    - 基于 .NET Framework 4.8，系统需已安装 .NET Framework 4.8
+    - 需要 Windows 7 SP1 及 Universal CRT（KB2999226，通常随 Windows Update 安装）
+    - 仅支持 64 位系统（核心引擎为 x64）
+
+  便携版 ZIP：解压即用，不写安装目录；配置仍保存在 %LOCALAPPDATA%\XGSystemEngine
+
+二、Android（两个独立 APK，可同时安装）
+  XSE-Full-1.0.0.apk   包名 com.xg.xse       Android 7.0+（API 24），标准版
+  XSE-Lite-1.0.0.apk   包名 com.xg.xse.lite  Android 4.4+（API 19），轻量版/手表
+  两版使用同一 release 密钥，签名证书 SHA-256：
+  9E58B539133AB7A9EA0DB93311CCC743BC9E5BD8F46E51FBA3077B6263884276
+
+三、Android 使用
+  - 无 root：只读状态，不写系统；可通过 PC 无线 ADB 下发优化
+  - 有 root：标准版执行 performance 调频 / fstrim / am kill-all / drop_caches；
+    轻量版执行 am kill-all / drop_caches / fstrim / interactive，避免老设备高温降频
+  - 所有写入均为运行时状态，重启恢复；不改系统分区
+
+四、守护进程
+  设置页「引擎守护」可启用开机自启（HKCU Run），命令含
+  --auto --boost --power-auto --auto-profile --trim-mem 85 --status
+  UI 每 15 秒读取心跳，显示 CPU、工作集、系统内存、加速次数、电源计划。

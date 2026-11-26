@@ -1,0 +1,26 @@
+# Build output
+build/
+**/bin/
+**/obj/
+*.pdb
+*.user
+
+# Release binaries are distributed through GitHub Releases / cloud drives,
+# not committed to the source repository.
+dist/win10-11/
+dist/win7-8/
+dist/installer/
+dist/*.zip
+dist/android/*.apk
+dist/android/*.zip
+
+# Signing material must never be published.
+android/keystore/
+*.jks
+*.keystore
+*.pfx
+*.p12
+
+# Local auth / scratch
+build/gh-auth/
+build/android-src/

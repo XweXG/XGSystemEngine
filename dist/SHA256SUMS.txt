@@ -1,0 +1,7 @@
+b86e59b7822b11e26142945c3bcbc47de8744e05012e006c29a230af060abd05  installer\XSE-Setup-1.0.0-Win10-11.exe  (50725263 bytes)
+60d41e21d50b1f414a90b5690d0140089d0dad6c658a5191c3082011b49b2ac0  installer\XSE-Setup-1.0.0-Win7-8.exe  (3075156 bytes)
+9c669576e0b988ef081801bcb143b47f348a42d56e21c44fb6abb9d3e38af6c8  XSE-Portable-1.0.0-Win10-11.zip  (70806508 bytes)
+8b5bc887abe7297fbf3142b81ad030a85efcb27a732e697139e755b1e56f46c0  XSE-Portable-1.0.0-Win7-8.zip  (2338229 bytes)
+37f1cd9bcb9f0e43e0ac30d85b8d8f0836113e0fb6bf9c4e81bfcf563856ae85  android\XSE-Full-1.0.0.apk  (25067 bytes)
+c1db0de97851b3cc9a8f14c260d0dc9a563dca997a3828820ce58757688a8efb  android\XSE-Lite-1.0.0.apk  (20971 bytes)
+8393cf572eb82a5496ce645ee98abb15d26862a57b2dfe60cf3348f4d9f779ed  android\XSE-Android-Source-1.0.0.zip  (27332 bytes)

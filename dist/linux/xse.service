@@ -1,0 +1,13 @@
+[Unit]
+Description=XG SYSTEM ENGINE Linux daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xse_linux watch 30 /etc/xse/allow.conf
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
