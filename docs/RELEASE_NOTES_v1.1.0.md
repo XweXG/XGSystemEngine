@@ -86,6 +86,11 @@ Windows 1.0.0（未升级，继续提供）：
 - SHA256 校验：`https://wwayi.lanzoum.com/iIr044hdvv1i`，密码 `arhd`
 - 安装说明：`https://wwayi.lanzoum.com/iv1Tv4hdvv2j`，密码 `f83v`
 
+### 发布会材料
+
+- Keynote PPT：`https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-v1.1.0-Keynote.pptx`
+- 成片 MP4：`https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-v1.1.0-Keynote.mp4`
+
 ## 安装
 
 ```bash
