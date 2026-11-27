@@ -55,7 +55,7 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 ## 下载
 
-> 所有安装包与 APK 都在 GitHub Releases；校验和见 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt)。
+> GitHub Releases 是主发布；飞书与蓝奏云是镜像。校验和见 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt)。
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
@@ -65,6 +65,22 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 | Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
 | Android 标准版 | [`XSE-Full-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Full-1.1.0.apk) | **29.2 KB** | Android 7.0+ 手机 / 平板，厂商调度兼容 + 温控上限 |
 | Android 轻量版 | [`XSE-Lite-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Lite-1.1.0.apk) | **29.2 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 |
+
+### 蓝奏云镜像
+
+Android 1.1.0（本次新增）：
+
+- 标准版 APK：`https://wwayi.lanzoum.com/iV6Z74hhokeh`，密码 `6gj5`
+- 轻量版 APK：`https://wwayi.lanzoum.com/ikOhS4hhokib`，密码 `9d9b`
+
+Windows 1.0.0（未升级，继续提供）：
+
+- Win7/8 安装：`https://wwayi.lanzoum.com/ie1be4hdvsva`，密码 `b60r`
+- Win10/11 安装：`https://wwayi.lanzoum.com/iR8qO4hdvt5a`，密码 `7bbc`
+- Win7/8 便携：`https://wwayi.lanzoum.com/iJs094hdvt8d`，密码 `9tbt`
+- Win10/11 便携：`https://wwayi.lanzoum.com/i3tfj4hdvv0h`，密码 `5w68`
+- SHA256 校验：`https://wwayi.lanzoum.com/iIr044hdvv1i`，密码 `arhd`
+- 安装说明：`https://wwayi.lanzoum.com/iv1Tv4hdvv2j`，密码 `f83v`
 
 ### 30 秒上手
 

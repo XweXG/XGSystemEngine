@@ -70,6 +70,22 @@ UI 会自动识别：
 
 `9e58b539133ab7a9ea0db93311ccc743bc9e5bdbf46e51fba3077b6263884276`
 
+### 蓝奏云镜像
+
+Android 1.1.0（本次新增）：
+
+- 标准版 APK：`https://wwayi.lanzoum.com/iV6Z74hhokeh`，密码 `6gj5`
+- 轻量版 APK：`https://wwayi.lanzoum.com/ikOhS4hhokib`，密码 `9d9b`
+
+Windows 1.0.0（未升级，继续提供）：
+
+- Win7/8 安装：`https://wwayi.lanzoum.com/ie1be4hdvsva`，密码 `b60r`
+- Win10/11 安装：`https://wwayi.lanzoum.com/iR8qO4hdvt5a`，密码 `7bbc`
+- Win7/8 便携：`https://wwayi.lanzoum.com/iJs094hdvt8d`，密码 `9tbt`
+- Win10/11 便携：`https://wwayi.lanzoum.com/i3tfj4hdvv0h`，密码 `5w68`
+- SHA256 校验：`https://wwayi.lanzoum.com/iIr044hdvv1i`，密码 `arhd`
+- 安装说明：`https://wwayi.lanzoum.com/iv1Tv4hdvv2j`，密码 `f83v`
+
 ## 安装
 
 ```bash
