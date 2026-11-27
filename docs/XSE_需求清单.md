@@ -37,8 +37,11 @@
 
 ## 3. Android 端
 
-- **只发布一个 APK**，不做双包、不做 Shizuku/ADB 中间形态
+- **发布两个 APK**：Full（`com.xg.xse`，API 24+，手机/平板）与 Lite（`com.xg.xse.lite`，API 19+，老手机/手表/TV/盒子/车机），同一 release 密钥签名
 - **启动即探测 root**：有 root → 自动进入 T2 深度优化；无 root → 自动降级 T1
+- **厂商调度兼容（1.1.0）**：只读探测红魔破坏神、OPPO / 一加 X 模式、华为 / 荣耀性能模式等迹象；识别到高性能状态时保持原调度，只做内存补充，不硬编码私有组件、不叠加
+- **自定义温控（1.1.0）**：两版均支持 35–55°C 用户上限并持久化；系统热保护优先，SEVERE/CRITICAL 不写，接近上限先撤 XSE 加成
+- **Lite 多形态（1.1.0，仅轻量版）**：手表、圆屏、Android TV、电视盒子、车机、无触控、低内存；Manifest 可选 touchscreen/TV/watch/automotive/Leanback，声明 `LEANBACK_LAUNCHER`，D-pad 可聚焦
 - **T2（root）**：`/sys` 节点写入、governor、cgroup v2（cpuctl / stune / cpuset、UClamp）、I/O 调度器、zRAM、LMK、VM 参数
 - **T1（无 root）**：ADPF `setPerformanceHintSession`、Game Mode API、本进程 cgroup 提示、内存回收触发、线程亲和与优先级
 - 实现要点：
@@ -238,3 +241,5 @@
 | M25 | Windows 1.0.0 安装包（Win10/11 + Win7/8）、便携 ZIP、应用图标、安装/卸载实测 | installer/、dist/ |
 | A3 | Android 标准版 v1.0.0（minSdk 24，24.5KB，170 方法） | android/full |
 | A4 | Android 轻量版 v1.0.0-lite（minSdk 19，20.5KB，手表可选，143 方法） | android/lite |
+| A5 | Android 1.1.0：厂商调度兼容、35–55°C 温控、Lite TV/盒子/车机多形态；Full 29,163 B/234 方法，Lite 29,163 B/225 方法 | android/full、android/lite |
+| A6 | v1.1.0 发布：GitHub Release / 飞书 / 蓝奏云 / PPT / 视频同步 | dist、docs、发布会 |

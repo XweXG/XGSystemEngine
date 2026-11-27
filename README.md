@@ -4,14 +4,14 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/version-1.0.0-3EE08F?style=flat-square)
-![Windows](https://img.shields.io/badge/Windows-7%20%7C%208%20%7C%2010%20%7C%2011-0078D4?style=flat-square&logo=windows)
-![Android](https://img.shields.io/badge/Android-4.4%2B-3DDC84?style=flat-square&logo=android)
+![Version](https://img.shields.io/badge/Windows-1.0.0-3EE08F?style=flat-square)
+![Android](https://img.shields.io/badge/Android-1.1.0-3DDC84?style=flat-square&logo=android)
+![Platforms](https://img.shields.io/badge/Win7%20%7C%208%20%7C%2010%20%7C%2011%20%7C%20Android%204.4%2B-0078D4?style=flat-square&logo=windows)
 ![Footprint](https://img.shields.io/badge/idle-0.061%25%20CPU%20%C2%B7%2012MB-111111?style=flat-square)
 ![Telemetry](https://img.shields.io/badge/telemetry-zero-3EE08F?style=flat-square)
 
 **不是“清理垃圾”，而是把 CPU、内存、GPU、电源真正调度到位。**<br>
-一个 12MB 的 Windows 常驻守护，一个 20.5KB 的 Android 轻量版。<br>
+一个 12MB 的 Windows 常驻守护，一个约 29KB 的 Android 双版本。<br>
 给老设备续命，也给新设备压住后台。
 
 [下载发布版](https://github.com/XweXG/XGSystemEngine/releases/latest) ·
@@ -29,7 +29,7 @@ XG SYSTEM ENGINE（简称 **XSE**）是一个面向 Windows 与 Android 的**轻
 
 > **把操作系统的调度器、内存管理、GPU 偏好和电源策略，按你的真实负载重新排布。**
 
-Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版 **24.5KB**、轻量版 **20.5KB**，老手机和手表都能装。
+Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版都约 **29KB**，轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。
 
 ---
 
@@ -37,7 +37,9 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 - **常驻几乎无感**：空名单待机实测 **0.061% CPU / 12.0MB 工作集**，比很多“优化软件”的托盘图标还轻。
 - **不是假优化**：CPU Sets 软亲和、P/E 核调度、EcoQoS 效率模式、内存优先级、工作集修剪、GPU 高性能偏好、电源计划联动，全部是真实 Win32 调用，并带回滚快照。
-- **老设备优先**：没有大小核的老 CPU 自动走“让路”分支；8GB 及以下设备可开低内存模式；Android 轻量版专门为 4.4+ 老机和手表做了单 Activity、无动画、无库裁剪。
+- **老设备优先**：没有大小核的老 CPU 自动走“让路”分支；8GB 及以下设备可开低内存模式；Android 轻量版专门为 4.4+ 老机、手表、TV、盒子和车机做了单 Activity、无动画、无库裁剪。
+- **厂商调度不打架**：红魔“破坏神”、OPPO / 一加 X 模式、华为 / 荣耀性能模式等，XSE 只做只读探测；识别到高性能迹象就保持原调度，只做内存补充，避免叠加后反而降频。
+- **温控优先**：温度上限用户可自定义 35–55°C，但系统热保护永远优先；接近上限先撤掉 XSE 加成，严重热状态直接不写。
 - **零遥测、零权限**：Windows 侧没有联网模块；Android 两版都没有声明任何 `uses-permission`，不申请存储、不申请网络。
 - **可验证**：每个数字都有实测口径，源码、构建脚本、安装包校验和一起发布。
 
@@ -57,12 +59,12 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
-| Windows 10 / 11 x64 | [`XSE-Setup-1.0.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win10-11.exe) | **48.4 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
-| Windows 7 / 8.x x64 | [`XSE-Setup-1.0.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Setup-1.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
-| Windows 10 / 11 便携 | [`XSE-Portable-1.0.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win10-11.zip) | **67.5 MB** | 不想安装、放 U 盘即用 |
-| Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
-| Android 标准版 | [`XSE-Full-1.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Full-1.0.0.apk) | **24.5 KB** | Android 7.0+ 手机 / 平板 |
-| Android 轻量版 | [`XSE-Lite-1.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.0.0/XSE-Lite-1.0.0.apk) | **20.5 KB** | Android 4.4+ 老手机 / 低内存设备 / 手表 |
+| Windows 10 / 11 x64 | [`XSE-Setup-1.0.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Setup-1.0.0-Win10-11.exe) | **48.4 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
+| Windows 7 / 8.x x64 | [`XSE-Setup-1.0.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Setup-1.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
+| Windows 10 / 11 便携 | [`XSE-Portable-1.0.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Portable-1.0.0-Win10-11.zip) | **67.5 MB** | 不想安装、放 U 盘即用 |
+| Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
+| Android 标准版 | [`XSE-Full-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Full-1.1.0.apk) | **29.2 KB** | Android 7.0+ 手机 / 平板，厂商调度兼容 + 温控上限 |
+| Android 轻量版 | [`XSE-Lite-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Lite-1.1.0.apk) | **29.2 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 |
 
 ### 30 秒上手
 
@@ -76,8 +78,8 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 **Android**
 
 ```bash
-adb install -r XSE-Full-1.0.0.apk      # 标准版，包名 com.xg.xse
-adb install -r XSE-Lite-1.0.0.apk      # 轻量版，包名 com.xg.xse.lite
+adb install -r XSE-Full-1.1.0.apk      # 标准版，包名 com.xg.xse
+adb install -r XSE-Lite-1.1.0.apk      # 轻量版，包名 com.xg.xse.lite
 ```
 
 两版包名不同，可以同时安装。**如果装过旧的 `com.xg.xse` 调试包，请先卸载再装标准版**，签名不同不能直接覆盖。
@@ -97,8 +99,8 @@ adb install -r XSE-Lite-1.0.0.apk      # 轻量版，包名 com.xg.xse.lite
 | 内存压力回收 | 67% 压力下回收 1 个后台进程 | `--trim-mem 1` 强制触发验证 |
 | 大文件预热 | **157MB / 13ms** | `PrefetchVirtualMemory` |
 | P/E 核 CPU Sets | P 组 **12** / E 组 **4** | 本机回读 |
-| Android 标准版 | **25,067 B / 170 方法 / 13 类** | `classes.dex` 静态量化 |
-| Android 轻量版 | **20,971 B / 143 方法 / 13 类** | 比标准版 APK 小 **16.3%**，dex 小 **23.1%** |
+| Android 标准版 | **29,163 B / 234 方法 / 16 类** | `classes.dex` 静态量化 |
+| Android 轻量版 | **29,163 B / 225 方法 / 17 类** | 多形态适配增加体积；仍无第三方库、无 native lib |
 
 **Android 的边界要说清楚**：当前没有连接真机，也没有 KVM 模拟器，所以只给出 APK / dex 的静态量化；**PSS、冷启动、后台占用没有实测数字**。接上设备或提供可用 `adb` 后可以补测，不会拿估算冒充实测。
 
@@ -147,14 +149,16 @@ adb install -r XSE-Lite-1.0.0.apk      # 轻量版，包名 com.xg.xse.lite
 |---|---|---|
 | 包名 | `com.xg.xse` | `com.xg.xse.lite` |
 | 最低系统 | Android 7.0 / API 24 | Android 4.4 / API 19 |
-| APK | 25,067 B | 20,971 B |
-| dex | 21,260 B | 16,348 B |
-| 方法数 | 170 | 143 |
+| APK | 29,163 B | 29,163 B |
+| dex | 32,544 B | 30,148 B |
+| 方法数 | 234 | 225 |
 | 界面 | Material 深色、完整功能 | 单 Activity、Holo、无动画、关闭硬件加速 |
-| 手表 | 不优先 | `android.hardware.type.watch` 可选，小屏自动收紧排版 |
+| 形态 | 手机 / 平板 | 手机 / 平板 / 手表 / TV / 盒子 / 车机 / 无触控设备 |
+| 调度 | 厂商兼容优先，AOSP 只走 schedutil | 厂商兼容优先，老设备走 interactive / ondemand |
+| 温控 | 自定义上限 35–55°C | 自定义上限 35–55°C，无电池温度时降级 |
 | 权限 | **0 个** | **0 个** |
 
-轻量版不做激进 `performance` 调频，改用 `interactive/ondemand`，避免老设备高温降频；一键释放、fstrim、`am kill-all`、drop_caches 保留。无 root 只读，有 root 才写运行时状态，不改系统分区。
+轻量版不再只是“手表版”：Manifest 已把 touchscreen、TV、watch、automotive、Leanback 全部设为可选，并声明 `LEANBACK_LAUNCHER`；UI 会识别手表/圆屏、TV/盒子、车机、无触控和低内存设备，遥控 D-pad 可直接聚焦主按钮。标准版仍专注手机/平板，不铺开多形态。
 
 ---
 
@@ -274,7 +278,7 @@ Win10/11 版是 net8 自包含单文件，把 .NET 运行时一起打包；Win7 
 不会主动杀进程。后台管理页的关闭动作需要二次确认，且受保护名单包含系统关键进程、输入法、微信/QQ/支付宝、Vanguard/EAC/BattlEye/ACE 反作弊。
 
 **Q：Android 为什么要两个版本？**  
-标准版面向 API 24+，功能完整；轻量版面向 API 19+ 老机/手表，裁到 20.5KB、无动画、无第三方库，避免在老设备上反而成为负担。
+标准版面向 API 24+，功能完整；轻量版面向 API 19+ 老机、手表、TV、盒子和车机，裁到单 Activity、无动画、无第三方库、约 29KB。轻量版才会做多形态 UI 与遥控适配，标准版不铺开。
 
 **Q：为什么没有 Android 运行内存数据？**  
 当前测试环境没有安卓真机，也没有 KVM，无法跑模拟器。只发布可验证的包体与 dex 数据；接设备后可补 PSS/冷启动。
@@ -296,7 +300,9 @@ Win10/11 版是 net8 自包含单文件，把 .NET 运行时一起打包；Win7 
 **XSE (XG SYSTEM ENGINE)** is a lightweight, cross-platform performance engine for Windows and Android. It does not inject games, delete system files, show ads, or collect telemetry. It tunes what actually matters: CPU Sets, P/E-core affinity, EcoQoS, memory priority, working-set trimming, GPU preference, and power plans — all through documented Win32 APIs, with rollback snapshots.
 
 - Idle daemon: **0.061% CPU / 12MB working set** (single-machine measurement).
-- Windows 7–11, x64. Android 4.4+ standard and **20.5KB** Lite edition for old phones and watches.
+- Windows 7–11, x64. Android 4.4+ standard and **~29KB** Lite edition for old phones, watches, Android TV, TV boxes and cars.
+- Vendor-aware: detects RedMagic / OPPO / OnePlus / Huawei / Honor high-performance hints and avoids stacking on top of them.
+- User-set temperature ceiling (35–55°C), with system thermal protection always taking priority.
 - Zero telemetry. Zero Android permissions. Fully user-mode, no kernel driver.
 - Source, build scripts, installers, APKs, and SHA-256 checksums are published together.
 
@@ -306,7 +312,7 @@ If XSE makes your old machine feel younger, a **Star** helps more people find it
 
 <div align="center">
 
-**XG SYSTEM ENGINE v1.0.0**<br>
+**XG SYSTEM ENGINE · Windows 1.0.0 / Android 1.1.0**<br>
 Made for the machines you already own.
 
 </div>

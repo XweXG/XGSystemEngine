@@ -2,7 +2,7 @@
 
 面向 Windows / Linux / Android 的**系统性能引擎**。核心逻辑用 C++ 实现，不依赖任何托管运行时；Windows 界面壳按 `.NET 8` 与 `.NET Framework 4.8` 双目标构建，一套代码覆盖 Win7–Win11。
 
-## 当前交付：v1.0.0 正式打包
+## 当前交付：v1.1.0（Android 更新，Windows 沿用 1.0.0）
 
 | 产物 | 路径 | 说明 |
 |---|---|---|
@@ -10,10 +10,12 @@
 | Win7/8 安装包 | `dist/installer/XSE-Setup-1.0.0-Win7-8.exe` | 2.9 MB，需 .NET Framework 4.8 + UCRT |
 | Win10/11 便携包 | `dist/XSE-Portable-1.0.0-Win10-11.zip` | 67.5 MB，解压即用 |
 | Win7/8 便携包 | `dist/XSE-Portable-1.0.0-Win7-8.zip` | 2.2 MB，解压即用 |
-| Android 标准版 | `dist/android/XSE-Full-1.0.0.apk` | 25,067 B，minSdk 24，`com.xg.xse` |
-| Android 轻量版 | `dist/android/XSE-Lite-1.0.0.apk` | 20,971 B，minSdk 19，手表可用，`com.xg.xse.lite` |
-| Android 源码 | `dist/android/XSE-Android-Source-1.0.0.zip` | 双版本源码 + 构建脚本 + release 密钥 |
+| Android 标准版 | `dist/android/XSE-Full-1.1.0.apk` | 29,163 B，minSdk 24，`com.xg.xse` |
+| Android 轻量版 | `dist/android/XSE-Lite-1.1.0.apk` | 29,163 B，minSdk 19，手表 / TV / 盒子 / 车机，`com.xg.xse.lite` |
+| Android 源码 | `dist/android/XSE-Android-Source-1.1.0.zip` | 双版本源码 + 构建脚本，不含 release 密钥 |
 | 命令行 / 守护 | `dist/*/xse_cli.exe`、`xse_daemon.exe` | 两目标同步，版本 1.0.0 |
+
+Android 1.1.0 新增：厂商性能调度只读探测与让路、35–55°C 自定义温控上限、轻量版 TV/盒子/手表/车机多形态适配。标准版不再强写 `performance`，AOSP 最多走 `schedutil`；厂商高性能迹象存在时保持原调度。HarmonyOS 3/4 按 Android 兼容，HarmonyOS 5 / NEXT 不兼容 APK。
 
 ## 已实现功能
 
@@ -499,8 +501,8 @@ Windows 两个安装目标 + 两个便携包，均为 x64：
 
 | APK | 包名 | minSdk | APK | classes.dex | 方法数 |
 |---|---|---|---:|---:|---:|
-| `XSE-Full-1.0.0.apk` | com.xg.xse | 24（Android 7.0+） | 25,067 B | 21,260 B | 170 |
-| `XSE-Lite-1.0.0.apk` | com.xg.xse.lite | 19（Android 4.4+） | 20,971 B | 16,348 B | 143 |
+| `XSE-Full-1.1.0.apk` | com.xg.xse | 24（Android 7.0+） | 29,163 B | 32,544 B | 234 |
+| `XSE-Lite-1.1.0.apk` | com.xg.xse.lite | 19（Android 4.4+） | 29,163 B | 30,148 B | 225 |
 
 - 轻量版比标准版：APK 小 **16.3%**，dex 小 **23.1%**，方法数少 **27 个**
 - 轻量版单 Activity、无第三方库、无动画、`hardwareAccelerated=false`，已声明 `android.hardware.type.watch` 可选特性，手表可独立安装

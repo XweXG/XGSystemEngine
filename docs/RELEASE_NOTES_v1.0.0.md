@@ -23,7 +23,8 @@
 | Android 标准版 | `XSE-Full-1.0.0.apk` | 24.5 KB |
 | Android 轻量版 | `XSE-Lite-1.0.0.apk` | 20.5 KB |
 
-校验和：`SHA256SUMS.txt`（随 Release 附件提供）。
+校验和：`SHA256SUMS-release.txt`（随 Release 附件提供）。
+安装说明：`INSTALL-README.txt`（中文，随 Release 附件提供）。
 
 ## 实测口径
 
