@@ -8,7 +8,9 @@ build/
 # Release binaries are distributed through GitHub Releases / cloud drives,
 # not committed to the source repository.
 dist/win10-11/
+dist/win10-11-2.0.0/
 dist/win7-8/
+dist/win7-8-2.0.0/
 dist/installer/
 dist/*.zip
 dist/android/*.apk

@@ -32,9 +32,11 @@ import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * XG SYSTEM ENGINE · Android 标准版（API 24+，Android 7.0 及以上）
@@ -47,15 +49,21 @@ public class MainActivity extends Activity {
     private TextView statusView;
     private TextView logView;
     private TextView tempView;
+    private TextView backgroundView;
+    private TextView bgBadge;
     private Button optimizeBtn;
     private Button releaseBtn;
+    private Button bgAutoBtn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final HashMap<String, String> originalGovernors = new HashMap<String, String>();
+    private final Set<String> bgFrozen = new HashSet<String>();
     private SharedPreferences prefs;
     private int tempLimit = 45;
     private boolean rootChecked = false;
     private boolean hasRoot = false;
     private boolean govWritten = false;
+    private boolean bgAuto = false;
+    private boolean bgBusy = false;
     private volatile boolean busy = false;
 
     private static final int TEMP_MIN = 35;
@@ -94,7 +102,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Android 标准版 · root 自动识别 · 无 root 只读");
+        sub.setText("v2.0.0 · 后台生态治理 · root 自动识别 · 无 root 只读");
         sub.setTextColor(MUTED);
         sub.setTextSize(12);
         sub.setPadding(0, dp(4), 0, dp(12));
@@ -114,6 +122,10 @@ public class MainActivity extends Activity {
         root.addView(buttonRow(new String[]{"刷新状态", "一键优化"},
                 new Runnable[]{statusAction, optimizeAction}));
         root.addView(tempRow());
+        bgAuto = prefs.getBoolean("bg_auto", false);
+        Set<String> savedFrozen = prefs.getStringSet("bg_frozen", null);
+        if (savedFrozen != null) bgFrozen.addAll(savedFrozen);
+        root.addView(backgroundCard(), fullWidth());
         root.addView(buttonRow(new String[]{"释放内存", "预热常用应用"},
                 new Runnable[]{releaseAction, preloadAction}));
         root.addView(buttonRow(new String[]{"兼容检测", "无线 ADB", "关于"},
@@ -136,6 +148,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         append("就绪。标准版支持 Android 7.0+，轻量版请安装 XG SE Lite。");
         runAsync(statusAction);
+        if (bgAuto) ui.postDelayed(bgAutoTick, 120000);
     }
 
     private LinearLayout.LayoutParams fullWidth() {
@@ -184,7 +197,91 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    private View tempRow() {
+    private View backgroundCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(CARD);
+        bg.setCornerRadius(dp(12));
+        card.setBackground(bg);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = new TextView(this);
+        title.setText("后台生态");
+        title.setTextColor(TEXT);
+        title.setTextSize(14);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        bgBadge = new TextView(this);
+        bgBadge.setText("ROOT 检测中");
+        bgBadge.setTextSize(10);
+        bgBadge.setTextColor(ACCENT);
+        bgBadge.setPadding(dp(7), dp(2), dp(7), dp(2));
+        GradientDrawable badge = new GradientDrawable();
+        badge.setColor(0xFF1B2A24);
+        badge.setCornerRadius(dp(5));
+        bgBadge.setBackground(badge);
+        head.addView(bgBadge);
+        card.addView(head);
+
+        backgroundView = new TextView(this);
+        backgroundView.setText("第三方后台 — · 可冻结 — · 已冻结 " + bgFrozen.size()
+                + "\n自动冻结：" + (bgAuto ? "开" : "关") + " · 规则：前台/音频/系统应用永不处理");
+        backgroundView.setTextColor(0xFFB8C6D8);
+        backgroundView.setTextSize(11);
+        backgroundView.setLineSpacing(dp(2), 1f);
+        backgroundView.setPadding(0, dp(5), 0, dp(7));
+        card.addView(backgroundView);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(bgButton("扫描", new Runnable() {
+            @Override public void run() { doBackgroundScan(false, false); }
+        }), bgWeight());
+        actions.addView(bgButton("整理", new Runnable() {
+            @Override public void run() { doBackgroundScan(false, true); }
+        }), bgWeight());
+        bgAutoBtn = bgButton(bgAuto ? "自动：开" : "自动：关", new Runnable() {
+            @Override public void run() { toggleBackgroundAuto(); }
+        });
+        actions.addView(bgAutoBtn, bgWeight());
+        actions.addView(bgButton("解冻", new Runnable() {
+            @Override public void run() { thawAllBackground(true); }
+        }), bgWeight());
+        card.addView(actions);
+        return card;
+    }
+
+    private LinearLayout.LayoutParams bgWeight() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(0, 0, dp(5), 0);
+        return lp;
+    }
+
+    private Button bgButton(String label, final Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(11);
+        b.setTextColor(TEXT);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(4), dp(5), dp(4), dp(5));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF1B2130);
+        bg.setCornerRadius(dp(7));
+        b.setBackground(bg);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { runAsync(action); }
+        });
+        return b;
+    }    private View tempRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -575,6 +672,383 @@ public class MainActivity extends Activity {
         govWritten = false;
     }
 
+    // ---------- 后台生态治理 ----------
+
+    private void doBackgroundScan(boolean autoFreeze, boolean tidy) {
+        if (bgBusy) {
+            append("后台任务正在执行，稍后再试。");
+            return;
+        }
+        bgBusy = true;
+        try {
+            if (!detectRoot()) {
+                updateBackground("只读模式：无法冻结其他应用",
+                        "第三方应用可扫描；root 后可执行 inactive 冻结与整理。", "只读", MUTED);
+                append("后台治理：未检测到 root，仅保留只读能力，不申请额外权限。");
+                return;
+            }
+            updateBackground("正在扫描第三方后台…", "保护前台、音频、输入法、系统与厂商组件", "ROOT 就绪", ACCENT);
+            long memBefore = memAvailableKB();
+            int procBefore = processCount();
+            Set<String> thirdParty = thirdPartyPackages();
+            Set<String> foreground = foregroundPackages();
+            foreground.addAll(visiblePackages());
+            foreground.addAll(audioPackages());
+            List<String[]> procs = backgroundProcesses(thirdParty, foreground);
+            int freezeable = 0;
+            int frozenNow = 0;
+            int thawedNow = 0;
+
+            for (String[] p : procs) {
+                String pkg = p[1];
+                if (!isProtectedBackgroundPackage(pkg) && !bgFrozen.contains(pkg)) freezeable++;
+            }
+
+            if (autoFreeze) {
+                for (String[] p : procs) {
+                    String pkg = p[1];
+                    if (bgFrozen.contains(pkg)) {
+                        if (foreground.contains(pkg)) {
+                            thawPackage(pkg);
+                            bgFrozen.remove(pkg);
+                            thawedNow++;
+                        }
+                        continue;
+                    }
+                    if (isProtectedBackgroundPackage(pkg)) continue;
+                    if (freezePackage(pkg)) {
+                        bgFrozen.add(pkg);
+                        frozenNow++;
+                    }
+                }
+                saveFrozen();
+            }
+
+            if (tidy) {
+                String[] kill = runRoot("am kill-all 2>&1");
+                append("后台回收：" + (kill[1].isEmpty() ? "已下发 am kill-all" : kill[1]));
+                String[] drop = runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
+                append("页缓存释放：" + ("0".equals(drop[0]) ? "完成" : drop[1]));
+            }
+
+            long memAfter = memAvailableKB();
+            int procAfter = processCount();
+            String line1 = "第三方后台 " + procs.size() + " · 可冻结 " + freezeable
+                    + " · 已冻结 " + bgFrozen.size();
+            String line2;
+            if (autoFreeze) {
+                line2 = "自动托管：新冻结 " + frozenNow + " · 前台回温 " + thawedNow
+                        + " · 可用内存 " + mbText(memBefore) + " → " + mbText(memAfter);
+            } else if (tidy) {
+                line2 = "整理完成：进程 " + procBefore + " → " + procAfter
+                        + " · 可用内存 " + mbText(memBefore) + " → " + mbText(memAfter);
+            } else {
+                line2 = "内存压力 " + memPressure() + "% · 可用 " + mbText(memAfter)
+                        + " · 冻结为系统 inactive，不挂起进程";
+            }
+            updateBackground(line1, line2, "ROOT 就绪", ACCENT);
+            append("后台生态：" + line1 + "；" + line2);
+
+            int shown = 0;
+            for (String[] p : procs) {
+                if (shown >= 8) break;
+                if (isProtectedBackgroundPackage(p[1])) continue;
+                append("  · " + p[1] + "  PID " + p[0] + "  RSS " + (Integer.parseInt(p[2]) / 1024) + "MB");
+                shown++;
+            }
+            if (shown == 0) append("  · 当前没有可治理的第三方深度后台。");
+        } catch (Throwable t) {
+            append("后台治理失败：" + t);
+        } finally {
+            bgBusy = false;
+        }
+    }
+
+    private List<String[]> backgroundProcesses(Set<String> thirdParty, Set<String> foreground) {
+        List<String[]> list = new ArrayList<String[]>();
+        String[] ps = runRoot("ps -A -o PID,NAME,RSS 2>/dev/null");
+        String out = ps[1];
+        if (out.contains("PID") == false) {
+            out = runRoot("ps -A 2>/dev/null")[1];
+        }
+        String[] lines = out.split("\n");
+        for (String line : lines) {
+            line = line.trim();
+            if (line.length() == 0 || line.startsWith("PID") || line.startsWith("[err]")) continue;
+            String[] cols = line.split("\\s+");
+            int pid;
+            String name;
+            long rssKb;
+            try {
+                if (cols.length >= 4 && cols[0].matches("\\d+")) {
+                    pid = Integer.parseInt(cols[0]);
+                    name = cols[1];
+                    rssKb = Long.parseLong(cols[2]);
+                } else if (cols.length >= 9 && cols[0].matches("\\d+")) {
+                    pid = Integer.parseInt(cols[0]);
+                    rssKb = Long.parseLong(cols[4]);
+                    name = cols[cols.length - 1];
+                } else {
+                    continue;
+                }
+            } catch (Throwable ignored) { continue; }
+            if (pid <= 1 || pid == android.os.Process.myPid()) continue;
+            if (!name.contains(".")) continue;
+            String pkg = name.contains(":") ? name.substring(0, name.indexOf(':')) : name;
+            if (!thirdParty.contains(pkg)) continue;
+            if (foreground.contains(pkg)) continue;
+            if (rssKb < 18 * 1024) continue;
+            list.add(new String[]{String.valueOf(pid), pkg, String.valueOf(rssKb)});
+        }
+        return list;
+    }
+
+    private Set<String> thirdPartyPackages() {
+        Set<String> set = new HashSet<String>();
+        String[] r = sh("pm list packages -3 2>/dev/null");
+        if (r[1].length() == 0) r = runRoot("pm list packages -3 2>/dev/null");
+        for (String line : r[1].split("\n")) {
+            line = line.trim();
+            if (line.startsWith("package:")) set.add(line.substring(8));
+        }
+        return set;
+    }
+
+    private Set<String> foregroundPackages() {
+        Set<String> set = new HashSet<String>();
+        String out = runRoot("dumpsys activity activities 2>/dev/null")[1];
+        if (out.length() == 0) out = runRoot("dumpsys window windows 2>/dev/null")[1];
+        for (String line : out.split("\n")) {
+            if (!(line.contains("mResumedActivity") || line.contains("topResumedActivity")
+                    || line.contains("mFocusedApp") || line.contains("mCurrentFocus"))) continue;
+            int slash = line.indexOf('/');
+            if (slash <= 0) continue;
+            int start = slash;
+            while (start > 0) {
+                char c = line.charAt(start - 1);
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                        || (c >= '0' && c <= '9') || c == '_' || c == '.') start--;
+                else break;
+            }
+            String pkg = line.substring(start, slash);
+            if (pkg.length() > 3) set.add(pkg);
+        }
+        return set;
+    }
+
+    private Set<String> visiblePackages() {
+        Set<String> set = new HashSet<String>();
+        String out = runRoot("dumpsys window windows 2>/dev/null")[1];
+        String current = null;
+        boolean viewVisible = false;
+        boolean policyVisible = false;
+        for (String line : out.split("\n")) {
+            if (line.contains("Window #") && line.contains("/")) {
+                if (current != null && viewVisible && policyVisible) set.add(current);
+                current = packageFromLine(line);
+                viewVisible = false;
+                policyVisible = false;
+            } else if (current != null) {
+                if (line.contains("mViewVisibility=0x0")) viewVisible = true;
+                if (line.contains("mPolicyVisibility=true")) policyVisible = true;
+            }
+        }
+        if (current != null && viewVisible && policyVisible) set.add(current);
+
+        // 分屏/画中画场景下，dumpsys activity 的 visible=true 行也可能带包名。
+        String acts = runRoot("dumpsys activity activities 2>/dev/null")[1];
+        for (String line : acts.split("\n")) {
+            if (line.contains("visible=true") && line.contains("/")) {
+                String pkg = packageFromLine(line);
+                if (pkg.length() > 3) set.add(pkg);
+            }
+        }
+        return set;
+    }
+
+    private Set<String> audioPackages() {
+        Set<String> set = new HashSet<String>();
+        String out = runRoot("dumpsys media_session 2>/dev/null")[1];
+        out += "\n" + runRoot("dumpsys audio 2>/dev/null")[1];
+        for (String line : out.split("\n")) {
+            int pos = line.indexOf("package=");
+            if (pos < 0) continue;
+            String rest = line.substring(pos + 8).trim();
+            int end = 0;
+            while (end < rest.length()) {
+                char c = rest.charAt(end);
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                        || (c >= '0' && c <= '9') || c == '_' || c == '.') end++;
+                else break;
+            }
+            String pkg = rest.substring(0, end);
+            if (pkg.length() > 3) set.add(pkg);
+        }
+        return set;
+    }
+
+    private String packageFromLine(String line) {
+        int slash = line.indexOf('/');
+        if (slash <= 0) return "";
+        int start = slash;
+        while (start > 0) {
+            char c = line.charAt(start - 1);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == '.') start--;
+            else break;
+        }
+        return line.substring(start, slash);
+    }
+
+    private boolean isProtectedBackgroundPackage(String pkg) {
+        if (pkg.equals(getPackageName())) return true;
+        if (pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                || pkg.startsWith("com.qualcomm.") || pkg.startsWith("org.codeaurora.")
+                || pkg.startsWith("com.mediatek.") || pkg.startsWith("com.oplus.")
+                || pkg.startsWith("com.coloros.") || pkg.startsWith("com.miui.")
+                || pkg.startsWith("com.xiaomi.") || pkg.startsWith("com.huawei.")
+                || pkg.startsWith("com.hihonor.") || pkg.startsWith("com.vivo.")
+                || pkg.startsWith("com.iqoo.") || pkg.startsWith("com.samsung.")
+                || pkg.startsWith("com.sec.") || pkg.startsWith("com.oneplus.")
+                || pkg.startsWith("com.realme.") || pkg.startsWith("com.nubia.")
+                || pkg.startsWith("com.asus.") || pkg.startsWith("com.lenovo.")
+                || pkg.startsWith("com.motorola.") || pkg.startsWith("com.meizu.")
+                || pkg.startsWith("vendor.") || pkg.startsWith("android")) return true;
+
+        String[] protectedApps = {
+                "com.tencent.mm", "com.tencent.mobileqq", "com.tencent.wework",
+                "com.alibaba.android.rimet", "com.ss.android.lark", "com.dingtalk",
+                "com.eg.android.AlipayGphone", "com.unionpay", "com.tencent.mtt",
+                "com.UCMobile", "com.tencent.qqmusic", "com.netease.cloudmusic",
+                "com.kugou", "com.kuwo", "com.ximalaya", "com.spotify.music",
+                "tv.danmaku.bili", "com.bilibili", "com.tencent.qqlive", "com.qiyi.video",
+                "com.youku.phone", "com.hunantv.imgo", "com.netflix.mediaclient",
+                "org.videolan.vlc", "com.mxtech.videoplayer", "com.google.android.youtube",
+                "com.microsoft.emmx", "org.mozilla.firefox", "com.brave.browser",
+                "com.opera.browser", "com.sohu.inputmethod.sogou", "com.iflytek.inputmethod",
+                "com.baidu.input", "com.teslacoilsw.launcher", "com.microsoft.launcher",
+                "org.telegram.messenger", "org.thoughtcrime.securesms", "com.whatsapp",
+                "com.facebook.orca", "com.discord", "com.slack", "com.notion.id",
+                "com.dropbox.android", "com.microsoft.skydrive", "com.google.android.apps.docs",
+                "com.evernote", "com.tencent.wemeet", "com.zoom.videomeetings"
+        };
+        if (pkg.startsWith("com.google.android.gms") || pkg.startsWith("com.google.android.gsf")) return true;
+        for (String p : protectedApps) {
+            if (pkg.equals(p) || pkg.startsWith(p + ":")) return true;
+        }
+        String lower = pkg.toLowerCase(Locale.US);
+        return lower.contains("launcher") || lower.contains("keyboard")
+                || lower.contains("inputmethod") || lower.contains("ime.")
+                || lower.contains("alarm") || lower.contains("clock")
+                || lower.contains("calendar") || lower.contains("dialer")
+                || lower.contains("contacts") || lower.contains("camera")
+                || lower.contains("gallery") || lower.contains("files")
+                || lower.contains("security") || lower.contains("antivirus")
+                || lower.contains("vpn") || lower.contains("authenticator")
+                || lower.contains("wallet") || lower.contains("pay")
+                || lower.contains("music") || lower.contains("player")
+                || lower.contains("podcast") || lower.contains("radio");
+    }
+
+    private boolean freezePackage(String pkg) {
+        String[] r = runRoot("am set-inactive " + pkg + " true 2>&1");
+        String out = r[1].toLowerCase(Locale.US);
+        if ("0".equals(r[0]) && !out.contains("unknown") && !out.contains("exception")
+                && !out.contains("error")) {
+            runRoot("am set-standby-bucket " + pkg + " restricted 2>&1");
+            return true;
+        }
+        append("冻结失败：" + pkg + " · " + r[1]);
+        return false;
+    }
+
+    private void thawPackage(String pkg) {
+        runRoot("am set-inactive " + pkg + " false 2>&1");
+        runRoot("am set-standby-bucket " + pkg + " active 2>&1");
+    }
+
+    private void thawAllBackground(boolean log) {
+        if (!detectRoot()) {
+            append("无 root，无法解冻。");
+            return;
+        }
+        int count = bgFrozen.size();
+        for (String pkg : new HashSet<String>(bgFrozen)) thawPackage(pkg);
+        bgFrozen.clear();
+        saveFrozen();
+        updateBackground("第三方后台 — · 可冻结 — · 已冻结 0",
+                "已解除全部 inactive 冻结 · 相关应用可正常启动",
+                "ROOT 就绪", ACCENT);
+        if (log) append("已解冻 " + count + " 个应用；未恢复任何被系统清理的进程状态。");
+    }
+
+    private void saveFrozen() {
+        if (prefs != null) {
+            prefs.edit().putStringSet("bg_frozen", new HashSet<String>(bgFrozen)).apply();
+        }
+    }
+
+    private void toggleBackgroundAuto() {
+        bgAuto = !bgAuto;
+        prefs.edit().putBoolean("bg_auto", bgAuto).apply();
+        if (bgAutoBtn != null) bgAutoBtn.setText(bgAuto ? "自动：开" : "自动：关");
+        append("自动冻结 → " + (bgAuto ? "开（每 2 分钟扫描；仅 XSE 进程存活期间）" : "关。已冻结状态保留，可手动解冻。"));
+        if (bgAuto) {
+            ui.removeCallbacks(bgAutoTick);
+            ui.postDelayed(bgAutoTick, 120000);
+            runAsync(new Runnable() {
+                @Override public void run() { doBackgroundScan(true, false); }
+            });
+        } else {
+            ui.removeCallbacks(bgAutoTick);
+            updateBackground("自动冻结已关闭 · 已冻结 " + bgFrozen.size(),
+                    "已冻结状态保留；点“解冻”恢复全部 inactive 状态",
+                    bgBadge == null ? "ROOT 就绪" : bgBadge.getText().toString(), ACCENT);
+        }
+    }
+
+    private final Runnable bgAutoTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!bgAuto) return;
+            runAsync(new Runnable() {
+                @Override public void run() { doBackgroundScan(true, false); }
+            });
+            ui.postDelayed(this, 120000);
+        }
+    };
+
+    private void updateBackground(final String line1, final String line2,
+                                  final String badge, final int badgeColor) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (backgroundView != null) backgroundView.setText(line1 + "\n" + line2);
+                if (bgBadge != null) {
+                    bgBadge.setText(badge);
+                    bgBadge.setTextColor(badgeColor);
+                }
+            }
+        });
+    }
+
+    private int memPressure() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return (int) (100 - mi.availMem * 100 / mi.totalMem);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacks(bgAutoTick);
+        super.onDestroy();
+    }
+
     // ---------- 动作 ----------
 
     private final Runnable statusAction = new Runnable() {
@@ -835,8 +1309,10 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== 关于 / 量化口径 ==");
-            append("标准版 v1.1.0 · minSdk 24（Android 7.0+）· targetSdk 33");
-            append("轻量版 XG SE Lite：minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
+            append("标准版 v2.0.0 · minSdk 24（Android 7.0+）· targetSdk 33");
+            append("轻量版 XG SE Lite：v2.0.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
+            append("后台治理：root 下用 am set-inactive / standby-bucket 冻结，前台/音频/系统应用永不处理；无 root 只读。");
+            append("冻结语义：系统 inactive，不是 SIGSTOP；用户再次启动应用时由系统恢复，不造成进程挂起。");
             append("内存口径：/proc/meminfo 的 MemAvailable（不可读时用 MemFree+Buffers+Cached）");
             append("进程口径：ps -A 行数（含表头）");
             append("调度策略：厂商高性能迹象存在时保持原调度；AOSP 只走 schedutil 保守档。");

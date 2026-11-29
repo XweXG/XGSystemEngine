@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace XseShell
 {
@@ -20,7 +21,13 @@ namespace XseShell
 
         private static string Str(IntPtr p)
         {
-            return p == IntPtr.Zero ? string.Empty : Marshal.PtrToStringAnsi(p);
+            if (p == IntPtr.Zero) return string.Empty;
+            int len = 0;
+            while (Marshal.ReadByte(p, len) != 0) len++;
+            if (len == 0) return string.Empty;
+            byte[] bytes = new byte[len];
+            Marshal.Copy(p, bytes, 0, len);
+            return Encoding.UTF8.GetString(bytes);
         }
 
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]

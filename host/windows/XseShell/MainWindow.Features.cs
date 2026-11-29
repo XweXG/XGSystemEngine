@@ -96,7 +96,6 @@ namespace XseShell
     public partial class MainWindow
     {
         private readonly ObservableCollection<AppEntry> _apps = new ObservableCollection<AppEntry>();
-        private readonly ObservableCollection<ProcessEntry> _procs = new ObservableCollection<ProcessEntry>();
         private readonly ObservableCollection<RouteItem> _routes = new ObservableCollection<RouteItem>();
         private bool _featuresReady;
         private bool _applyingConfig;
@@ -134,7 +133,6 @@ namespace XseShell
             _featuresReady = true;
 
             AppList.ItemsSource = _apps;
-            ProcList.ItemsSource = _procs;
             RouteList.ItemsSource = _routes;
             try
             {
@@ -156,7 +154,8 @@ namespace XseShell
             ApplyConfigToUi();
             SetupLowMemory();
             SetupDaemonPanel();
-            RefreshProcesses();
+            BgPage.Initialize(_cfg, _executor.DataDir);
+            Closing += delegate { try { BgPage.Shutdown(); } catch { } };
 
             // 首次运行引导：等界面画完再弹，避免挡住首帧
             if (!_cfg.Configured)
@@ -1076,107 +1075,6 @@ namespace XseShell
                 : Native.PreferenceError();
         }
 
-        // ---------- 进程管理 ----------
-
-        private void OnRefreshProcs(object sender, RoutedEventArgs e)
-        {
-            RefreshProcesses();
-        }
-
-        private static string ProtectedReasonFor(string name)
-        {
-            if (!ProtectedNames.Contains(name)) return null;
-            if (name.Equals("explorer", StringComparison.OrdinalIgnoreCase)) return "桌面外壳";
-            if (name.Equals("msmpeng", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("securityhealthservice", StringComparison.OrdinalIgnoreCase)) return "安全软件";
-            if (name.Equals("vgc", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("vgk", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("easyanticheat", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("beservice", StringComparison.OrdinalIgnoreCase)) return "反作弊";
-            if (name.Equals("wechat", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("qq", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("alipay", StringComparison.OrdinalIgnoreCase)) return "通讯支付";
-            return "系统关键进程";
-        }
-
-        private void RefreshProcesses()
-        {
-            _procs.Clear();
-
-            int self = Process.GetCurrentProcess().Id;
-            var list = new List<ProcessEntry>();
-
-            foreach (var p in Process.GetProcesses())
-            {
-                try
-                {
-                    if (p.Id == self || p.Id <= 4) continue;
-
-                    string name = p.ProcessName;
-                    if (string.IsNullOrEmpty(name)) continue;
-
-                    long ws = 0;
-                    try { ws = p.WorkingSet64; } catch { }
-
-                    string reason = ProtectedReasonFor(name);
-                    list.Add(new ProcessEntry
-                    {
-                        Name = name + ".exe",
-                        Pid = p.Id,
-                        MemoryBytes = ws,
-                        CanSelect = reason == null,
-                        ProtectedReason = reason
-                    });
-                }
-                catch { }
-                finally
-                {
-                    try { p.Dispose(); } catch { }
-                }
-            }
-
-            var ordered = list.OrderByDescending(x => x.MemoryBytes).Take(60).ToList();
-            foreach (var item in ordered) _procs.Add(item);
-
-            ProcHint.Text = string.Format("列出内存占用最高的 {0} 个进程（共 {1} 个）", ordered.Count, list.Count);
-        }
-
-        private void OnCloseProcs(object sender, RoutedEventArgs e)
-        {
-            var targets = _procs.Where(p => p.Selected && p.CanSelect).ToList();
-            if (targets.Count == 0) { ProcHint.Text = "先勾选可关闭的进程"; return; }
-
-            string names = string.Join("、", targets.Select(t => t.Name).ToArray());
-            var r = MessageBox.Show(
-                "将关闭以下 " + targets.Count + " 个进程：\n\n" + names +
-                "\n\n先尝试正常退出，2 秒内未退出才强制结束。未保存的数据可能丢失。",
-                "确认关闭", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-            if (r != MessageBoxResult.OK) return;
-
-            int closed = 0, failed = 0;
-            foreach (var t in targets)
-            {
-                try
-                {
-                    var p = Process.GetProcessById(t.Pid);
-                    bool gentle = false;
-                    try { gentle = p.CloseMainWindow(); } catch { }
-
-                    if (gentle) { try { p.WaitForExit(2000); } catch { } }
-
-                    bool alive = true;
-                    try { alive = !p.HasExited; } catch { alive = false; }
-
-                    if (alive) p.Kill();
-                    try { p.WaitForExit(3000); } catch { }
-                    closed++;
-                }
-                catch { failed++; }
-            }
-
-            ProcHint.Text = string.Format("已关闭 {0} 个，失败 {1} 个", closed, failed);
-            StatusText.Text = "后台清理完成";
-            RefreshProcesses();
-        }
+        // 后台生态页由 BackgroundPage 独立管理（分类、冻结、整理、崩溃恢复）。
     }
 }

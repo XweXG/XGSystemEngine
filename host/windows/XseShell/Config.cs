@@ -14,6 +14,13 @@ namespace XseShell
         public bool Configured = false;
         public bool LowMemory = true;
 
+        // 后台生态治理
+        public bool BackgroundAutoFreeze = true;
+        public bool BackgroundAutoTidy = true;
+        public int BackgroundIdleMinutes = 5;
+        public string BackgroundPreset = "balanced"; // conservative / balanced / aggressive
+        public List<string> BgAllow = new List<string>();
+
         // 使用频率画像：office=5,video=3,game=4,dev=2,llm=1,3d=0,web=4（0–5，5=每天）
         public Dictionary<string, int> Usage = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -49,6 +56,17 @@ namespace XseShell
                         case "autosuppress": cfg.AutoSuppress = val == "1"; break;
                         case "configured": cfg.Configured = val == "1"; break;
                         case "lowmemory": cfg.LowMemory = val == "1"; break;
+                        case "bgauto": cfg.BackgroundAutoFreeze = val == "1"; break;
+                        case "bgtidy": cfg.BackgroundAutoTidy = val == "1"; break;
+                        case "bgidle":
+                            int mins;
+                            if (int.TryParse(val, out mins)) cfg.BackgroundIdleMinutes = Math.Max(1, mins);
+                            break;
+                        case "bgpreset":
+                            if (val == "conservative" || val == "balanced" || val == "aggressive")
+                                cfg.BackgroundPreset = val;
+                            break;
+                        case "bgallow": if (val.Length > 0) cfg.BgAllow.Add(val); break;
                         case "allow": if (val.Length > 0) cfg.Allow.Add(val); break;
                         case "deny": if (val.Length > 0) cfg.Deny.Add(val); break;
                         case "usage":
@@ -80,7 +98,11 @@ namespace XseShell
                     "autopreload=" + (AutoPreload ? "1" : "0"),
                     "autosuppress=" + (AutoSuppress ? "1" : "0"),
                     "configured=" + (Configured ? "1" : "0"),
-                    "lowmemory=" + (LowMemory ? "1" : "0")
+                    "lowmemory=" + (LowMemory ? "1" : "0"),
+                    "bgauto=" + (BackgroundAutoFreeze ? "1" : "0"),
+                    "bgtidy=" + (BackgroundAutoTidy ? "1" : "0"),
+                    "bgidle=" + BackgroundIdleMinutes,
+                    "bgpreset=" + BackgroundPreset
                 };
                 if (Usage.Count > 0)
                 {
@@ -90,6 +112,7 @@ namespace XseShell
                 }
                 foreach (var a in Allow) lines.Add("allow=" + a);
                 foreach (var d in Deny) lines.Add("deny=" + d);
+                foreach (var b in BgAllow) lines.Add("bgallow=" + b);
                 File.WriteAllLines(FileFor(dataDir), lines.ToArray());
             }
             catch { }

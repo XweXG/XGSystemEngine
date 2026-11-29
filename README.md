@@ -4,15 +4,15 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/Windows-1.0.0-3EE08F?style=flat-square)
-![Android](https://img.shields.io/badge/Android-1.1.0-3DDC84?style=flat-square&logo=android)
+![Version](https://img.shields.io/badge/Windows-2.0.0-3EE08F?style=flat-square)
+![Android](https://img.shields.io/badge/Android-2.0.0-3DDC84?style=flat-square&logo=android)
 ![Platforms](https://img.shields.io/badge/Win7%20%7C%208%20%7C%2010%20%7C%2011%20%7C%20Android%204.4%2B-0078D4?style=flat-square&logo=windows)
 ![Footprint](https://img.shields.io/badge/idle-0.061%25%20CPU%20%C2%B7%2012MB-111111?style=flat-square)
 ![Telemetry](https://img.shields.io/badge/telemetry-zero-3EE08F?style=flat-square)
 
 **不是“清理垃圾”，而是把 CPU、内存、GPU、电源真正调度到位。**<br>
-一个 12MB 的 Windows 常驻守护，一个约 29KB 的 Android 双版本。<br>
-给老设备续命，也给新设备压住后台。
+一个 12MB 的 Windows 常驻守护，一个约 37KB 的 Android 双版本。<br>
+这一版把后台真正管起来：分类、冻结、整理、恢复，前台与音频不误伤。
 
 [下载发布版](https://github.com/XweXG/XGSystemEngine/releases/latest) ·
 [源码结构](#源码结构) ·
@@ -29,7 +29,7 @@ XG SYSTEM ENGINE（简称 **XSE**）是一个面向 Windows 与 Android 的**轻
 
 > **把操作系统的调度器、内存管理、GPU 偏好和电源策略，按你的真实负载重新排布。**
 
-Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版都约 **29KB**，轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。
+Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版分别约 **37KB / 33KB**，轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。2.0 新增 **后台生态治理**：按前台、可见窗口、音频、I/O、受保护、深度后台分类，可逆冻结、整理、恢复，不靠“杀进程”制造可用内存。
 
 ---
 
@@ -37,6 +37,7 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 - **常驻几乎无感**：空名单待机实测 **0.061% CPU / 12.0MB 工作集**，比很多“优化软件”的托盘图标还轻。
 - **不是假优化**：CPU Sets 软亲和、P/E 核调度、EcoQoS 效率模式、内存优先级、工作集修剪、GPU 高性能偏好、电源计划联动，全部是真实 Win32 调用，并带回滚快照。
+- **后台可逆冻结**：`NtSuspendProcess` 挂起而不是结束进程；前台、可见窗口、音频、I/O 活跃、系统组件、开发工具默认保护；退出或异常重启后按 `pid + 创建时间` 恢复，避免 PID 复用误恢复。
 - **老设备优先**：没有大小核的老 CPU 自动走“让路”分支；8GB 及以下设备可开低内存模式；Android 轻量版专门为 4.4+ 老机、手表、TV、盒子和车机做了单 Activity、无动画、无库裁剪。
 - **厂商调度不打架**：红魔“破坏神”、OPPO / 一加 X 模式、华为 / 荣耀性能模式等，XSE 只做只读探测；识别到高性能迹象就保持原调度，只做内存补充，避免叠加后反而降频。
 - **温控优先**：温度上限用户可自定义 35–55°C，但系统热保护永远优先；接近上限先撤掉 XSE 加成，严重热状态直接不写。
@@ -59,21 +60,23 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
-| Windows 10 / 11 x64 | [`XSE-Setup-1.0.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Setup-1.0.0-Win10-11.exe) | **48.4 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
-| Windows 7 / 8.x x64 | [`XSE-Setup-1.0.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Setup-1.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
-| Windows 10 / 11 便携 | [`XSE-Portable-1.0.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Portable-1.0.0-Win10-11.zip) | **67.5 MB** | 不想安装、放 U 盘即用 |
-| Windows 7 / 8 便携 | [`XSE-Portable-1.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Portable-1.0.0-Win7-8.zip) | **2.2 MB** | 老系统绿色版 |
-| Android 标准版 | [`XSE-Full-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Full-1.1.0.apk) | **29.2 KB** | Android 7.0+ 手机 / 平板，厂商调度兼容 + 温控上限 |
-| Android 轻量版 | [`XSE-Lite-1.1.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v1.1.0/XSE-Lite-1.1.0.apk) | **29.2 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 |
+| Windows 10 / 11 x64 | [`XSE-Setup-2.0.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Setup-2.0.0-Win10-11.exe) | **49.7 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
+| Windows 7 / 8.x x64 | [`XSE-Setup-2.0.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Setup-2.0.0-Win7-8.exe) | **2.9 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
+| Windows 10 / 11 便携 | [`XSE-Portable-2.0.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Portable-2.0.0-Win10-11.zip) | **71.1 MB** | 不想安装、放 U 盘即用 |
+| Windows 7 / 8 便携 | [`XSE-Portable-2.0.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Portable-2.0.0-Win7-8.zip) | **2.3 MB** | 老系统绿色版 |
+| Android 标准版 | [`XSE-Full-2.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Full-2.0.0.apk) | **36.5 KB** | Android 7.0+ 手机 / 平板，后台生态卡片 + root 冻结 |
+| Android 轻量版 | [`XSE-Lite-2.0.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.0.0/XSE-Lite-2.0.0.apk) | **32.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 |
 
 ### 蓝奏云镜像
 
-Android 1.1.0（本次新增）：
+> 2.0.0 先以 GitHub Releases 与飞书目录为主；蓝奏云 2.0 文件上传后补到本节。以下是仍可用的旧版镜像。
+
+Android 1.1.0（旧版，保留）：
 
 - 标准版 APK：`https://wwayi.lanzoum.com/iV6Z74hhokeh`，密码 `6gj5`
 - 轻量版 APK：`https://wwayi.lanzoum.com/ikOhS4hhokib`，密码 `9d9b`
 
-Windows 1.0.0（未升级，继续提供）：
+Windows 1.0.0（旧版，保留）：
 
 - Win7/8 安装：`https://wwayi.lanzoum.com/ie1be4hdvsva`，密码 `b60r`
 - Win10/11 安装：`https://wwayi.lanzoum.com/iR8qO4hdvt5a`，密码 `7bbc`
@@ -94,13 +97,14 @@ Windows 1.0.0（未升级，继续提供）：
 1. 下载对应安装包，双击；Win10/11 版默认装到 `%LOCALAPPDATA%\Programs\XGSystemEngine`，不需要管理员。
 2. 打开 `XGSystemEngine`，先看「概览」确认 CPU / 内存识别正常。
 3. 要一键优化某个程序：在「资源调度」选中进程 → 点「游戏 / 剪辑 / 大模型 / 3D / 后台省电」。
-4. 要常驻守护：在「设置 → 引擎守护」启用开机自启；关掉界面后守护仍在跑。
+4. 要治理后台：打开「后台管理」→ 先看分类和占用 → 「一键整理后台」不杀进程；需要深度让路时再冻结单个或选中项。
+5. 要常驻守护：在「设置 → 引擎守护」启用开机自启；关掉界面后守护仍在跑。
 
 **Android**
 
 ```bash
-adb install -r XSE-Full-1.1.0.apk      # 标准版，包名 com.xg.xse
-adb install -r XSE-Lite-1.1.0.apk      # 轻量版，包名 com.xg.xse.lite
+adb install -r XSE-Full-2.0.0.apk      # 标准版，包名 com.xg.xse
+adb install -r XSE-Lite-2.0.0.apk      # 轻量版，包名 com.xg.xse.lite
 ```
 
 两版包名不同，可以同时安装。**如果装过旧的 `com.xg.xse` 调试包，请先卸载再装标准版**，签名不同不能直接覆盖。
@@ -120,10 +124,10 @@ adb install -r XSE-Lite-1.1.0.apk      # 轻量版，包名 com.xg.xse.lite
 | 内存压力回收 | 67% 压力下回收 1 个后台进程 | `--trim-mem 1` 强制触发验证 |
 | 大文件预热 | **157MB / 13ms** | `PrefetchVirtualMemory` |
 | P/E 核 CPU Sets | P 组 **12** / E 组 **4** | 本机回读 |
-| Android 标准版 | **29,163 B / 234 方法 / 16 类** | `classes.dex` 静态量化 |
-| Android 轻量版 | **29,163 B / 225 方法 / 17 类** | 多形态适配增加体积；仍无第三方库、无 native lib |
+| Android 标准版 | **37,355 B / 302 方法 / 25 类** | `classes.dex` 48,328 B，静态量化 |
+| Android 轻量版 | **33,259 B / 305 方法 / 28 类** | `classes.dex` 44,084 B，静态量化 |
 
-**Android 的边界要说清楚**：当前没有连接真机，也没有 KVM 模拟器，所以只给出 APK / dex 的静态量化；**PSS、冷启动、后台占用没有实测数字**。接上设备或提供可用 `adb` 后可以补测，不会拿估算冒充实测。
+**Android 的边界要说清楚**：当前没有连接真机，也没有可用模拟器，所以只给出 APK / dex 的静态量化；**PSS、冷启动、后台冻结行为没有实测数字**。接上设备或提供可用 `adb` 后可以补测，不会拿估算冒充实测。
 
 ---
 
@@ -164,19 +168,32 @@ adb install -r XSE-Lite-1.1.0.apk      # 轻量版，包名 com.xg.xse.lite
 - 电源计划随负载联动：重负载切高性能，退出 3 轮后恢复**原来的**计划。
 - 心跳文件原子落盘，UI 每 15 秒显示 CPU、工作集、系统内存、加速次数、当前电源。
 
-### 6. Android：小到可以塞进手表
+### 6. Windows 后台生态治理
+
+不是“一键杀进程”，而是把后台分成可解释、可逆的几类：
+
+- **分类**：前台、可见窗口、音频占用、I/O 活跃、受保护、深度后台、已冻结、后台驻留。
+- **冻结**：`NtSuspendProcess` 可逆挂起，`NtResumeProcess` 恢复；进程仍然存在，未保存数据不丢。
+- **整理**：EcoQoS、低内存优先级、`EmptyWorkingSet`、移出 P 核 / CPU Sets，不结束进程。
+- **安全边界**：系统目录、前台及前台子进程、可见窗口、正在播放音频、I/O ≥ 约 96KB/s、浏览器内核、聊天支付、输入法、云同步、开发工具、无路径权限的进程不自动冻结。
+- **自动托管**：默认开启，默认 5 分钟空闲、均衡策略；同一轮最多冻结 2 / 4 / 8 个（保守 / 均衡 / 激进）。
+- **恢复**：手动恢复、退出时统一解冻；异常退出后下次启动读取 `bg-frozen.txt`，按 `pid + 创建时间` 核对后恢复，避免 PID 复用误恢复。
+- **实测**：手动冻结 / 恢复、强杀后异常恢复均已在本机验证；3 分钟阈值下自动冻结实际触发并挂起后台进程，测试中发现的抖音、NVIDIA Overlay、Unity Hub、MuMu、XGWorkShell 等已加入保护名单并复验不再列为候选。
+
+### 7. Android：小到可以塞进手表
 
 | | 标准版 | 轻量版 |
 |---|---|---|
 | 包名 | `com.xg.xse` | `com.xg.xse.lite` |
 | 最低系统 | Android 7.0 / API 24 | Android 4.4 / API 19 |
-| APK | 29,163 B | 29,163 B |
-| dex | 32,544 B | 30,148 B |
-| 方法数 | 234 | 225 |
-| 界面 | Material 深色、完整功能 | 单 Activity、Holo、无动画、关闭硬件加速 |
+| APK | 37,355 B | 33,259 B |
+| dex | 48,328 B | 44,084 B |
+| 方法数 | 302 | 305 |
+| 界面 | Material 深色、完整功能 + 后台生态卡 | 单 Activity、Holo、无动画、关闭硬件加速 + 后台弹窗 |
 | 形态 | 手机 / 平板 | 手机 / 平板 / 手表 / TV / 盒子 / 车机 / 无触控设备 |
 | 调度 | 厂商兼容优先，AOSP 只走 schedutil | 厂商兼容优先，老设备走 interactive / ondemand |
 | 温控 | 自定义上限 35–55°C | 自定义上限 35–55°C，无电池温度时降级 |
+| 后台冻结 | root：`am set-inactive` + standby bucket | root：同一套；无 root 只读 |
 | 权限 | **0 个** | **0 个** |
 
 轻量版不再只是“手表版”：Manifest 已把 touchscreen、TV、watch、automotive、Leanback 全部设为可选，并声明 `LEANBACK_LAUNCHER`；UI 会识别手表/圆屏、TV/盒子、车机、无触控和低内存设备，遥控 D-pad 可直接聚焦主按钮。标准版仍专注手机/平板，不铺开多形态。
@@ -245,11 +262,11 @@ cmake --build build
 
 cd host\windows\XseShell
 dotnet publish -c Release -f net8.0-windows -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ..\..\..\dist\win10-11
-dotnet publish -c Release -f net48 -o ..\..\..\dist\win7-8
+  -o ..\..\..\dist\win10-11-2.0.0
+dotnet publish -c Release -f net48 -o ..\..\..\dist\win7-8-2.0.0
 ```
 
-发布后把 `build\xse_cli.exe`、`build\xse_daemon.exe`、`build\xse_core.dll` 复制到对应 `dist` 目录。Win10/11 单文件发布覆盖旧 exe 前先删除旧文件，避免 Bundle 状态错误。
+发布后把 `build\xse_cli.exe`、`build\xse_daemon.exe`、`build\xse_core.dll` 复制到对应 `dist` 目录。安装包用 Inno Setup 编译 `installer\XSE-Win10-11.iss` / `XSE-Win7-8.iss`，输出到 `dist\installer`。
 
 ### Android（Linux + JDK 17 + Android SDK 33）
 
@@ -267,9 +284,9 @@ cd android
 | 项目 | 状态 |
 |---|---|
 | Windows 7 SP1 / 8.x | 安装包与 net48 UI 已构建；需要 .NET Framework 4.8 + UCRT（KB2999226）；未在真实 Win7 机器上做长测 |
-| Windows 10 / 11 | 安装、启动、卸载实测通过；CPU Sets 需 Win10 1709+ |
+| Windows 10 / 11 | 安装、启动、后台冻结/恢复、异常恢复实测通过；CPU Sets 需 Win10 1709+ |
 | GPU 高性能偏好 | 仅 Win10 1803+ 的 DirectX 用户 GPU 偏好支持 |
-| Android | 双 APK 已编译、签名、静态量化；无真机/模拟器，PSS 与冷启动未测 |
+| Android | 双 APK 已编译、签名、静态校验；无真机/模拟器，PSS、冷启动与 `am set-inactive` 实际行为未测 |
 | Linux | 源码保留；当前云主机 `/sys/fs/cgroup` 只读，cgroup 优化未做真机验证 |
 | 内核驱动 | 未做，也不在本版本计划内；全部用户态实现 |
 
@@ -289,17 +306,20 @@ cd android
 
 ## 常见问题
 
-**Q：为什么 Win10/11 安装包 48MB，Win7 才 2.9MB？**  
+**Q：为什么 Win10/11 安装包 49MB，Win7 才 2.9MB？**  
 Win10/11 版是 net8 自包含单文件，把 .NET 运行时一起打包；Win7 版依赖系统已装的 .NET Framework 4.8，所以体积小。
 
 **Q：需要管理员吗？**  
-界面和只读识别不需要；电源方案、部分进程操作、清 standby 等需要管理员。UI 会在普通权限下明确标注限制，不会假装成功。
+界面和只读识别不需要；电源方案、部分进程操作、后台冻结/恢复、清 standby 等需要管理员。UI 会在普通权限下明确标注限制，不会假装成功。
 
 **Q：会误杀进程吗？**  
-不会主动杀进程。后台管理页的关闭动作需要二次确认，且受保护名单包含系统关键进程、输入法、微信/QQ/支付宝、Vanguard/EAC/BattlEye/ACE 反作弊。
+不会主动杀进程。后台管理页的“冻结”是可逆挂起，“整理”不结束进程；只有“结束选中”会要求二次确认。受保护名单包含系统关键进程、输入法、微信/QQ/支付宝、Vanguard/EAC/BattlEye/ACE 反作弊，以及前台、可见窗口、音频、I/O 活跃和开发工具。
 
 **Q：Android 为什么要两个版本？**  
-标准版面向 API 24+，功能完整；轻量版面向 API 19+ 老机、手表、TV、盒子和车机，裁到单 Activity、无动画、无第三方库、约 29KB。轻量版才会做多形态 UI 与遥控适配，标准版不铺开。
+标准版面向 API 24+，功能完整；轻量版面向 API 19+ 老机、手表、TV、盒子和车机，裁到单 Activity、无动画、无第三方库、约 33KB。轻量版才会做多形态 UI 与遥控适配，标准版不铺开。
+
+**Q：Android 后台冻结会永久挂起应用吗？**  
+不会。root 模式使用 `am set-inactive` / standby bucket，属于系统 inactive 语义，不是 `SIGSTOP`；用户再次启动应用时由系统恢复。无 root 时只读扫描，不申请任何权限。
 
 **Q：为什么没有 Android 运行内存数据？**  
 当前测试环境没有安卓真机，也没有 KVM，无法跑模拟器。只发布可验证的包体与 dex 数据；接设备后可补 PSS/冷启动。
@@ -309,6 +329,8 @@ Win10/11 版是 net8 自包含单文件，把 .NET 运行时一起打包；Win7 
 ## Roadmap
 
 - [ ] Android 真机 PSS / 冷启动 / 手表流畅度实测
+- [ ] Android 真机验证 `am set-inactive` / standby bucket 与自动冻结恢复
+- [ ] Windows 自动冻结完整等待与 OEM 兼容测试
 - [ ] Windows 服务化守护（可选，替代 HKCU Run）
 - [ ] Linux cgroup v2 在可写环境真机验证
 - [ ] 更细的 GPU / NPU 负载识别
@@ -321,7 +343,8 @@ Win10/11 版是 net8 自包含单文件，把 .NET 运行时一起打包；Win7 
 **XSE (XG SYSTEM ENGINE)** is a lightweight, cross-platform performance engine for Windows and Android. It does not inject games, delete system files, show ads, or collect telemetry. It tunes what actually matters: CPU Sets, P/E-core affinity, EcoQoS, memory priority, working-set trimming, GPU preference, and power plans — all through documented Win32 APIs, with rollback snapshots.
 
 - Idle daemon: **0.061% CPU / 12MB working set** (single-machine measurement).
-- Windows 7–11, x64. Android 4.4+ standard and **~29KB** Lite edition for old phones, watches, Android TV, TV boxes and cars.
+- Windows 7–11, x64. Android 4.4+ standard and **~37KB / 33KB** editions for old phones, watches, Android TV, TV boxes and cars.
+- Background ecosystem: classify foreground / visible / audio / I-O / protected / deep background; reversible `NtSuspendProcess` freeze, EcoQoS tidy, and crash-safe resume by `pid + creation time`.
 - Vendor-aware: detects RedMagic / OPPO / OnePlus / Huawei / Honor high-performance hints and avoids stacking on top of them.
 - User-set temperature ceiling (35–55°C), with system thermal protection always taking priority.
 - Zero telemetry. Zero Android permissions. Fully user-mode, no kernel driver.
@@ -333,7 +356,7 @@ If XSE makes your old machine feel younger, a **Star** helps more people find it
 
 <div align="center">
 
-**XG SYSTEM ENGINE · Windows 1.0.0 / Android 1.1.0**<br>
+**XG SYSTEM ENGINE · Windows 2.0.0 / Android 2.0.0**<br>
 Made for the machines you already own.
 
 </div>

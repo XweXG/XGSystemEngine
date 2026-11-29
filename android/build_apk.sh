@@ -39,7 +39,7 @@ build_variant() {
   "$BT/apksigner" verify --print-certs "$ROOT/out/$outname" | head -4
 }
 
-build_variant full 24 "Android 7.0+" "XSE-Full-1.1.0.apk"
-build_variant lite 19 "Android 4.4+" "XSE-Lite-1.1.0.apk"
+build_variant full 24 "Android 7.0+" "XSE-Full-2.0.0.apk"
+build_variant lite 19 "Android 4.4+" "XSE-Lite-2.0.0.apk"
 
 ls -lh "$ROOT/out"/*.apk
