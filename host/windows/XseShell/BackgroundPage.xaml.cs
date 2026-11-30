@@ -55,7 +55,7 @@ namespace XseShell
             if (_cfg == null || _center == null) return;
             if (_timer != null) return;
 
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(9) };
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(CpuProfile.ScanSeconds) };
             _timer.Tick += delegate { Scan(); };
             _timer.Start();
             Scan();
@@ -90,7 +90,8 @@ namespace XseShell
                 SelectChip(PolicyChips, _cfg.BackgroundPreset);
                 IdleValueText.Text = _cfg.BackgroundIdleMinutes + " 分钟";
                 UpdateMasterState();
-                PolicyHint.Text = "白名单 " + _cfg.Allow.Count + " 个常用程序 · 冻结由 XSE 本地托管\n退出或重启 XSE 会自动恢复全部冻结";
+                PolicyHint.Text = "常用白名单 " + (_cfg.Allow.Count + _cfg.BgKeep.Count) +
+                    " 个 · 自动识别近期高频应用\nXSE 自身不进入清理；退出或重启会自动恢复冻结";
             }
             finally { _sync = false; }
         }
@@ -273,6 +274,30 @@ namespace XseShell
         }
 
         private void OnRefresh(object sender, RoutedEventArgs e) { Scan(); }
+
+        private void OnCleanNoise(object sender, RoutedEventArgs e)
+        {
+            if (_center == null) return;
+            var candidates = _center.NoiseCandidates(_all);
+            if (candidates.Count == 0)
+            {
+                BgStatus.Text = "没有符合条件的无关后台（只处理更新器、遥测、残留安装器）";
+                return;
+            }
+            string names = string.Join("、", candidates.Take(10).Select(x => x.Name).ToArray());
+            if (candidates.Count > 10) names += " 等";
+            var result = MessageBox.Show("将结束 " + candidates.Count + " 个无关后台：\n\n" + names +
+                "\n\n只处理空闲超过 10 分钟、可重建的更新器/遥测/安装残留；不碰常用软件与系统进程。继续？",
+                "确认清理无关后台", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (result != MessageBoxResult.OK) return;
+
+            List<string> cleaned;
+            int failed;
+            int n = _center.CleanNoise(candidates, out cleaned, out failed);
+            BgStatus.Text = string.Format("已清理 {0} 个无关后台{1}", n,
+                failed > 0 ? "，失败 " + failed + " 个" : "");
+            Scan();
+        }
 
         private void OnOrganize(object sender, RoutedEventArgs e)
         {

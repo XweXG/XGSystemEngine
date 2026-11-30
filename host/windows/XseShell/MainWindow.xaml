@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:XseShell"
-        Title="XG SYSTEM ENGINE 2.0"
+        Title="XG SYSTEM ENGINE 2.1"
         Height="900" Width="1120"
         MinHeight="680" MinWidth="940"
         Background="#0F1115" Foreground="#E6E9EF"
@@ -304,6 +304,10 @@
             <!-- 后台管理 -->
             <TabItem Header="后台管理">
                 <local:BackgroundPage x:Name="BgPage"/>
+            </TabItem>
+
+            <TabItem Header="存储治理">
+                <local:StoragePage x:Name="StoragePage"/>
             </TabItem>
 
             <!-- 资源调度 -->

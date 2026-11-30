@@ -14,6 +14,14 @@ namespace XseShell
         [DllImport("kernel32.dll")]
         private static extern IntPtr GetCurrentProcess();
 
+        [DllImport("kernel32.dll")]
+        private static extern bool IsProcessorFeaturePresent(uint feature);
+
+        internal static bool HasAvx2()
+        {
+            try { return IsProcessorFeaturePresent(40); } catch { return false; }
+        }
+
         [DllImport("psapi.dll")]
         private static extern bool EmptyWorkingSet(IntPtr hProcess);
 

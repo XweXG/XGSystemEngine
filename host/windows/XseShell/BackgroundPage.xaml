@@ -301,6 +301,8 @@
                                         Click="OnThawSelected" FontSize="11" Padding="11,5"/>
                                 <Button x:Name="CloseSelectedBtn" Content="结束选中" Style="{StaticResource ActionButton}"
                                         Click="OnCloseSelected" FontSize="11" Padding="11,5"/>
+                                <Button x:Name="CleanNoiseBtn" Content="清理无关后台" Style="{StaticResource ActionButton}"
+                                        Click="OnCleanNoise" FontSize="11" Padding="11,5"/>
                                 <Button x:Name="RefreshBtn" Content="刷新" Style="{StaticResource ActionButton}"
                                         Click="OnRefresh" FontSize="11" Padding="11,5"/>
                             </StackPanel>

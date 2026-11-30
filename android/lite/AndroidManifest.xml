@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xg.xse.lite"
-    android:versionCode="3"
-    android:versionName="2.0.0-lite">
+    android:versionCode="4"
+    android:versionName="2.1.0-lite">
 
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="33" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
     <uses-feature android:name="android.hardware.type.watch" android:required="false" />
     <uses-feature android:name="android.hardware.type.television" android:required="false" />
@@ -21,6 +25,10 @@
         android:hardwareAccelerated="false">
 
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
+
+        <service
+            android:name=".XseKeepAliveService"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

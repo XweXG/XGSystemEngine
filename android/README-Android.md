@@ -1,21 +1,30 @@
-# XG SYSTEM ENGINE · Android 双版本
+# XG SYSTEM ENGINE · Android 双版本 2.1.0
 
 两个独立 APK，包名不同，可同时安装：
 
 | 版本 | 包名 | minSdk | 适用 |
 |---|---|---|---|
-| 标准版 | `com.xg.xse` | 24（Android 7.0+） | 主流手机 / 平板，完整状态、优化、预热、ADB 说明 |
-| 轻量版 | `com.xg.xse.lite` | 19（Android 4.4+） | 老手机、低内存设备、手表、Android TV、电视盒子、车机、无触控设备 |
+| 标准版 Full | com.xg.xse | 24 (Android 7.0+) | 主流手机，完整状态/优化/后台/存储/保活 |
+| 轻量版 Lite | com.xg.xse.lite | 19 (Android 4.4+) | 老手机、低内存设备、手表（Wear 独立安装） |
 
-构建产物：`out/XSE-Full-1.1.0.apk`、`out/XSE-Lite-1.1.0.apk`，同一 release 密钥签名，可直接覆盖升级 1.0.0。
+构建产物：`out/XSE-Full-2.1.0.apk`、`out/XSE-Lite-2.1.0.apk`，同一 release 密钥签名，可直接覆盖升级 2.0。
 
-## 1.1.0 新增能力
+## 2.1.0 新增
 
-- **厂商性能调度兼容**：只读探测品牌族、`getprop` 高性能属性、当前 governor、温度与热状态。识别到红魔“破坏神”、OPPO / 一加 X 模式、华为 / 荣耀性能模式等高性能迹象时，XSE 不写 governor，只做内存、fstrim 等补充，避免叠加后反被降频。
-- **用户自定义温度上限**：两版都可 35–55°C 调节并持久化；靠近上限先撤掉 XSE 调频加成，系统热保护（Thermal Status 3+）优先，严重档直接不写。
-- **轻量版多形态**：Manifest 声明 touchscreen / TV / watch / automotive / Leanback 全部可选，增加 `LEANBACK_LAUNCHER`；UI 识别手表、圆屏、TV/盒子、车机、无触控、低内存，遥控 D-pad 默认聚焦主按钮。
-- **保守调度**：标准版不再强写 `performance`；厂商机型保持原调度，AOSP/未知机型最多走 `schedutil`。轻量版老设备走 `interactive` / `ondemand`。
-- **兼容边界**：HarmonyOS 3/4 按 Android 兼容处理；HarmonyOS 5 / NEXT 不兼容 APK。Android 没有统一公开 API 读取所有厂商私有性能模式，XSE 不硬编码厂商组件，也不保证 100% 读到“破坏神 / X 模式”的开关状态。
+- **存储与保活卡片**：内部存储总/可用、本应用缓存扫描与清理；不碰其他应用数据，不申请 MANAGE_EXTERNAL_STORAGE。
+- **无 ROOT 扫描回退**：后台页不再直接返回，标准版/轻量版都可用 `sh` 读取第三方后台、前台、可见窗口、音频占用；仅冻结动作需要 root。
+- **常用应用保活**：`UsageStatsManager` 读取最近 7 天、前台累计 ≥5 分钟的应用，最多 12 个，加入保护名单，避免被 inactive 冻结。需用户手动授予“使用情况访问”。
+- **前台保活服务**：`XseKeepAliveService`，低优先级通知 + `START_STICKY`，只保 XSE 自身，不做互相唤醒、不做链式保活。
+- **老 CPU 路径**：解码工具按目标尺寸采样，低内存设备降低并发；Lite 仍保持单 Activity、无第三方库。
+
+## 权限口径
+
+2.1 打破旧版“0 uses-permission”：
+- `FOREGROUND_SERVICE`：前台保活服务必需。
+- `POST_NOTIFICATIONS`：Android 13+ 显示保活通知；拒绝后服务仍在任务管理器可见。
+- `PACKAGE_USAGE_STATS`：常用应用识别；属于特殊访问，需在系统设置手动授权，未授权时自动跳过。
+
+不申请存储全盘权限、不申请无障碍、不申请设备管理员。若上架 Google Play，需在隐私政策说明 Usage Access 用途；当前按直接 APK 分发。
 
 ## 构建（Linux + Android SDK）
 
@@ -24,7 +33,7 @@
 ```bash
 export JAVA_HOME=/path/to/jdk17
 export ANDROID_SDK_ROOT=/path/to/android-sdk
-export XSE_KS_PASS=你的签名口令
+export XSE_KS_PASS='签名口令'
 ./build_apk.sh
 ```
 
@@ -32,20 +41,22 @@ export XSE_KS_PASS=你的签名口令
 
 ## 设计口径
 
-- 标准版：完整诊断 + 厂商/温控探针 + 保守 governor + fstrim + `am kill-all` + drop_caches，输出优化前后可用内存/进程数差值。
-- 轻量版：单 Activity、无第三方库、无动画、关闭硬件加速；手表/圆屏收紧字号与内边距；TV/盒子放大按钮并支持遥控焦点；无电池温度时降级为热状态判断。
-- 两版都只在检测到 root 后写入；无 root 保持只读，不注入、不修改系统分区，不声明任何 `uses-permission`。
+- 标准版：完整诊断 + `performance` 调频 + fstrim + `am kill-all` + drop_caches，输出优化前后可用内存/进程数差值；有存储治理卡片和后台生态页。
+- 轻量版：单 Activity、无第三方库、无动画、关闭硬件加速；手表/小屏自动收紧字号与内边距；老设备用 `interactive/ondemand`，避免长期高温降频。
+- 两版都只在检测到 root 后写入；无 root 保持只读扫描，不注入、不修改系统分区。
+- 保活对象仅限用户常用应用 + XSE 自身 + 必要系统组件；不保活全部后台。
 
 ## 签名
 
 `keystore/xse-release.jks`，alias `xse`。签名口令通过 `XSE_KS_PASS` 环境变量传入；公开仓库不包含密钥与口令。升级必须使用同一密钥。
 
-## 实测包体（1.1.0）
+2.1 签名证书 SHA-256 与 2.0 一致：`9e58b539133ab7a9ea0db93311ccc743bc9e5bdbf46e51fba3077b6263884276`。
 
-| APK | 包名 | minSdk | APK 大小 | classes.dex | 方法数 | 类数 |
-|---|---|---:|---:|---:|---:|---:|
-| XSE-Full-1.1.0.apk | `com.xg.xse` | 24 | 29,163 B | 32,544 B | 234 | 16 |
-| XSE-Lite-1.1.0.apk | `com.xg.xse.lite` | 19 | 29,163 B | 30,148 B | 225 | 17 |
+## 实测包体（2.1.0）
 
-两版均无 `uses-permission`、无 native lib。轻量版新增多形态判断、温控与厂商兼容，体积从 20.5KB 增至约 29KB，仍是单 Activity 的极小包。
-旧目录 `android/app` 为早期 A0/A2 单版本，已被 `android/full`、`android/lite` 取代，可保留作历史参考。
+| APK | 包名 | versionCode | minSdk | APK 大小 | classes.dex |
+|---|---|---:|---:|---:|---:|
+| XSE-Full-2.1.0.apk | com.xg.xse | 21 | 24 | 41 KB | 60,176 B |
+| XSE-Lite-2.1.0.apk | com.xg.xse.lite | 4 | 19 | 41 KB | 54,812 B |
+
+轻量版保持更小 dex；两版均无 native lib。旧目录 `android/app` 为早期单版本，已被 `android/full`、`android/lite` 取代，可保留作历史参考。

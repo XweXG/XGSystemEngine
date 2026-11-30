@@ -183,6 +183,12 @@ namespace XseShell
     }
 
     // 后台生态管家：只做“可逆”的整理，冻结状态由本进程持有并持久化，退出/异常后可恢复。
+    internal sealed class UsageInfo
+    {
+        public int Count;
+        public long LastTicks;
+    }
+
     internal sealed class BackgroundCenter : IDisposable
     {
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -348,6 +354,10 @@ namespace XseShell
         private readonly List<int> _selfFrozenThisSession = new List<int>();
         private string _dataDir;
         private string _stateFile;
+        private string _usageFile;
+        private Dictionary<string, UsageInfo> _usage = new Dictionary<string, UsageInfo>(StringComparer.OrdinalIgnoreCase);
+        private string _lastForegroundStem;
+        private DateTime _lastUsageSave = DateTime.MinValue;
         private int _selfPid;
         private int _lastMemoryLoad;
         private DateTime _lastAutoFreeze = DateTime.MinValue;
@@ -365,6 +375,8 @@ namespace XseShell
         {
             _dataDir = dataDir;
             _stateFile = Path.Combine(dataDir, "bg-frozen.txt");
+            _usageFile = Path.Combine(dataDir, "bg-usage.txt");
+            LoadUsage();
             RecoverOrphans();
         }
 
@@ -406,6 +418,7 @@ namespace XseShell
                     bool isForeground = pid == (int)foregroundPid;
                     bool isVisible = visible.ContainsKey(pid);
                     bool audio = audioPids.Contains(pid);
+                    if (isForeground) TrackUsage(name, path);
                     double cpu = SampleCpu(pid, startTicks, p);
                     long io = SampleIo(pid, startTicks);
                     bool ioActive = io >= 96L * 1024L; // 约 96 KB/s，避免把普通轮询当下载
@@ -702,12 +715,61 @@ namespace XseShell
             }
         }
 
+        public List<BackgroundItem> NoiseCandidates(IEnumerable<BackgroundItem> items)
+        {
+            var list = new List<BackgroundItem>();
+            foreach (var item in items)
+            {
+                if (item == null || item.Frozen || item.Foreground || item.Visible || item.AudioActive ||
+                    item.IoActive || item.Protected || item.SystemProcess || !item.HasPath) continue;
+                if (item.IdleSeconds < 600) continue;
+                if (!IsNoiseName(item.Name)) continue;
+                list.Add(item);
+            }
+            return list;
+        }
+
+        public int CleanNoise(IEnumerable<BackgroundItem> items, out List<string> names, out int failed)
+        {
+            names = new List<string>();
+            failed = 0;
+            foreach (var item in NoiseCandidates(items))
+            {
+                try
+                {
+                    using (var p = Process.GetProcessById(item.Pid))
+                    {
+                        p.Kill();
+                        try { p.WaitForExit(2000); } catch { }
+                    }
+                    names.Add(item.Name + " (" + item.Pid + ")");
+                }
+                catch { failed++; }
+            }
+            return names.Count;
+        }
+
+        private static bool IsNoiseName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string n = name.Replace(" ", "").Replace("-", "").Replace("_", "").ToLowerInvariant();
+            // Windows 自身更新/维护进程不碰
+            if (n.Contains("trustedinstaller") || n.Contains("tiworker") || n.Contains("wuauclt") ||
+                n.Contains("usoclient") || n.Contains("mousocoreworker") || n.Contains("softwareprotection") ||
+                n.Contains("windowsupdate") || n.Contains("update orchestrator")) return false;
+            string[] patterns = { "updater", "updatehelper", "updateservice", "setup", "installer",
+                                  "telemetry", "crashpad", "crashreporter", "feedback", "diagnostic" };
+            foreach (var p in patterns) if (n.Contains(p)) return true;
+            return false;
+        }
+
         private int AutoFreeze(List<BackgroundItem> items, XseConfig cfg)
         {
             if (!cfg.BackgroundAutoFreeze) return 0;
             if ((DateTime.Now - _lastAutoFreeze).TotalSeconds < 12) return 0;
 
             int cap = cfg.BackgroundPreset == "aggressive" ? 8 : (cfg.BackgroundPreset == "conservative" ? 2 : 4);
+            if (CpuProfile.LowEnd) cap = Math.Min(cap, 2);
             int frozen = 0;
             foreach (var item in items)
             {
@@ -779,6 +841,7 @@ namespace XseShell
             {
                 string stem = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (IsUserWhitelisted(stem, cfg)) return "常用白名单";
+                if (IsFrequentApp(stem)) return "常用软件保活";
             }
 
             if (IsProtectedName(name)) return "系统/关键组件";
@@ -835,12 +898,78 @@ namespace XseShell
                 string p = Path.GetFileNameWithoutExtension(path);
                 if (string.Equals(p, stem, StringComparison.OrdinalIgnoreCase)) return true;
             }
+            foreach (var path in cfg.BgKeep)
+            {
+                string p = Path.GetFileNameWithoutExtension(path);
+                if (string.Equals(p, stem, StringComparison.OrdinalIgnoreCase)) return true;
+            }
             foreach (var path in cfg.Allow)
             {
                 string p = Path.GetFileNameWithoutExtension(path);
                 if (string.Equals(p, stem, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
+        }
+
+        private bool IsFrequentApp(string stem)
+        {
+            if (string.IsNullOrEmpty(stem)) return false;
+            UsageInfo info;
+            if (!_usage.TryGetValue(stem, out info)) return false;
+            if (info.Count < 3) return false;
+            long sevenDays = TimeSpan.FromDays(7).Ticks;
+            return DateTime.UtcNow.Ticks - info.LastTicks <= sevenDays;
+        }
+
+        private void TrackUsage(string name, string path)
+        {
+            if (string.IsNullOrEmpty(name) || IsSystemPath(path)) return;
+            string stem = Path.GetFileNameWithoutExtension(path ?? name);
+            if (string.IsNullOrEmpty(stem)) return;
+            if (string.Equals(stem, _lastForegroundStem, StringComparison.OrdinalIgnoreCase)) return;
+            _lastForegroundStem = stem;
+            UsageInfo info;
+            if (!_usage.TryGetValue(stem, out info))
+            {
+                info = new UsageInfo();
+                _usage[stem] = info;
+            }
+            info.Count++;
+            info.LastTicks = DateTime.UtcNow.Ticks;
+            if ((DateTime.UtcNow - _lastUsageSave).TotalSeconds >= 60) SaveUsage();
+        }
+
+        private void LoadUsage()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_usageFile) || !File.Exists(_usageFile)) return;
+                foreach (var line in File.ReadAllLines(_usageFile))
+                {
+                    var parts = line.Split('|');
+                    if (parts.Length != 3) continue;
+                    int count;
+                    long ticks;
+                    if (!int.TryParse(parts[1], out count) || !long.TryParse(parts[2], out ticks)) continue;
+                    _usage[parts[0]] = new UsageInfo { Count = count, LastTicks = ticks };
+                }
+            }
+            catch { }
+        }
+
+        private void SaveUsage()
+        {
+            if (string.IsNullOrEmpty(_usageFile)) return;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_usageFile));
+                var lines = new List<string>();
+                foreach (var kv in _usage)
+                    if (kv.Value.Count > 0) lines.Add(kv.Key + "|" + kv.Value.Count + "|" + kv.Value.LastTicks);
+                File.WriteAllLines(_usageFile, lines.ToArray());
+                _lastUsageSave = DateTime.UtcNow;
+            }
+            catch { }
         }
 
         private static bool IsMediaStem(string name)
@@ -1337,6 +1466,7 @@ namespace XseShell
         {
             if (_disposed) return;
             _disposed = true;
+            SaveUsage();
             try
             {
                 int failed = 0;

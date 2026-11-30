@@ -26,3 +26,7 @@ android/keystore/
 # Local auth / scratch
 build/gh-auth/
 build/android-src/
+dist/win10-11-2.1.0/
+dist/win7-8-2.1.0/
+dist/android/2.1.0/
+dist/release-2.1.0/

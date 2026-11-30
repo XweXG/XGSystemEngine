@@ -20,6 +20,7 @@ namespace XseShell
         public int BackgroundIdleMinutes = 5;
         public string BackgroundPreset = "balanced"; // conservative / balanced / aggressive
         public List<string> BgAllow = new List<string>();
+        public List<string> BgKeep = new List<string>(); // 手动钉住的常用软件，永不自动冻结/清理
 
         // 使用频率画像：office=5,video=3,game=4,dev=2,llm=1,3d=0,web=4（0–5，5=每天）
         public Dictionary<string, int> Usage = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -67,6 +68,7 @@ namespace XseShell
                                 cfg.BackgroundPreset = val;
                             break;
                         case "bgallow": if (val.Length > 0) cfg.BgAllow.Add(val); break;
+                        case "bgkeep": if (val.Length > 0) cfg.BgKeep.Add(val); break;
                         case "allow": if (val.Length > 0) cfg.Allow.Add(val); break;
                         case "deny": if (val.Length > 0) cfg.Deny.Add(val); break;
                         case "usage":
@@ -113,6 +115,7 @@ namespace XseShell
                 foreach (var a in Allow) lines.Add("allow=" + a);
                 foreach (var d in Deny) lines.Add("deny=" + d);
                 foreach (var b in BgAllow) lines.Add("bgallow=" + b);
+                foreach (var k in BgKeep) lines.Add("bgkeep=" + k);
                 File.WriteAllLines(FileFor(dataDir), lines.ToArray());
             }
             catch { }

@@ -53,8 +53,8 @@ namespace XseShell
             ElevationBar.Visibility = _elevated ? Visibility.Collapsed : Visibility.Visible;
 
             SubtitleText.Text = _elevated
-                ? "系统性能引擎 · 管理员权限 · 后台生态治理"
-                : "系统性能引擎 · 普通权限 · 后台生态治理";
+                ? "系统性能引擎 · 管理员权限 · 存储与后台治理"
+                : "系统性能引擎 · 普通权限 · 存储与后台治理";
 
             EnvText.Text = string.Format(
                 "操作系统：{0} {1}\n运行时：{2}\n权限：{3}",
@@ -62,7 +62,7 @@ namespace XseShell
                 DetectRuntime(), _elevated ? "管理员" : "普通用户");
 
             DataPathText.Text = "数据目录：" + _executor.DataDir;
-            VersionText.Text = "XG SYSTEM ENGINE v2.0.0 · 后台生态治理版 · Win7–Win11";
+            VersionText.Text = "XG SYSTEM ENGINE v2.1.0 · 存储与后台治理版 · Win7–Win11";
 
             InitFeatures();
         }
@@ -235,5 +235,6 @@ namespace XseShell
         }
     }
 }
+
 
 

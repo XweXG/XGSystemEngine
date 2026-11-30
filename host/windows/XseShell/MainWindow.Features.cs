@@ -155,6 +155,7 @@ namespace XseShell
             SetupLowMemory();
             SetupDaemonPanel();
             BgPage.Initialize(_cfg, _executor.DataDir);
+            StoragePage.Initialize(_executor.DataDir);
             Closing += delegate { try { BgPage.Shutdown(); } catch { } };
 
             // 首次运行引导：等界面画完再弹，避免挡住首帧
