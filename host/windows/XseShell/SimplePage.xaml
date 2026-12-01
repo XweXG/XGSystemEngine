@@ -1,0 +1,157 @@
+<UserControl x:Class="XseShell.SimplePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Microsoft YaHei UI" FontSize="13"
+             Foreground="#E6E9EF" Background="Transparent"
+             Loaded="OnLoaded">
+    <UserControl.Resources>
+        <Style x:Key="BigAction" TargetType="Button">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="Width" Value="164"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="9" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.72"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SmallLink" TargetType="Button">
+            <Setter Property="Background" Value="#1B2230"/>
+            <Setter Property="Foreground" Value="#AEB9CA"/>
+            <Setter Property="BorderBrush" Value="#2A3446"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="7" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#232D40"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Margin="6,8,6,6" Background="#12161F" BorderBrush="#1E2532" BorderThickness="1"
+            CornerRadius="12">
+        <Grid Margin="22,18,22,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <TextBlock Text="今天想做什么？" FontSize="26" FontWeight="Bold"/>
+                <TextBlock x:Name="PcStateText" Text="正在读取电脑状态…"
+                           Foreground="#8A94A6" FontSize="12" Margin="0,6,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                <Border Background="#151B27" BorderBrush="#232D42" BorderThickness="1"
+                        CornerRadius="11" Padding="18,14" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                            <TextBlock Text="01 · 让电脑快一点" Foreground="#8FE8C8" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBlock Text="一键加速" FontSize="20" FontWeight="Bold" Margin="0,5,0,3"/>
+                            <TextBlock Text="把前台程序和电源调到更积极的状态，不用你理解参数。"
+                                       Foreground="#7C8798" FontSize="11" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="BoostResult" Text="还没有加速过" Foreground="#667386"
+                                       FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="BoostBtn" Content="一键加速" Background="#2E8B72"
+                                Style="{StaticResource BigAction}" Click="OnBoost"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Border Background="#151B27" BorderBrush="#232D42" BorderThickness="1"
+                        CornerRadius="11" Padding="18,14" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                            <TextBlock Text="02 · 腾出空间" Foreground="#8FB6FF" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBlock Text="清理空间" FontSize="20" FontWeight="Bold" Margin="0,5,0,3"/>
+                            <TextBlock Text="只清临时文件和缓存，不碰桌面、下载、文档和照片。"
+                                       Foreground="#7C8798" FontSize="11" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="CleanResult" Text="点一下先扫描，再清理" Foreground="#667386"
+                                       FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="CleanBtn" Content="扫描并清理" Background="#3A6EA8"
+                                Style="{StaticResource BigAction}" Click="OnClean"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Border Background="#151B27" BorderBrush="#232D42" BorderThickness="1"
+                        CornerRadius="11" Padding="18,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                            <TextBlock Text="03 · 不乱杀软件" Foreground="#F0B45A" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBlock Text="保持常用软件" FontSize="20" FontWeight="Bold" Margin="0,5,0,3"/>
+                            <TextBlock Text="你常开的程序优先保留，只让无关更新器休息。"
+                                       Foreground="#7C8798" FontSize="11" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="KeepResult" Text="当前未开启" Foreground="#667386"
+                                       FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="KeepBtn" Content="开启常用保护" Background="#9A6A2B"
+                                Style="{StaticResource BigAction}" Click="OnKeep"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <Grid Grid.Row="2" Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SimpleStatus" Text="普通模式：只保留你能看懂的三件事。"
+                           Foreground="#687486" FontSize="10" VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+                <Button Grid.Column="1" Content="更多工具（高级）" Style="{StaticResource SmallLink}"
+                        Click="OnAdvanced" Padding="12,7"/>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

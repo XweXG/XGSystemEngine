@@ -156,6 +156,8 @@ namespace XseShell
             SetupDaemonPanel();
             BgPage.Initialize(_cfg, _executor.DataDir);
             StoragePage.Initialize(_executor.DataDir);
+            SimplePage.Initialize(this, _cfg, _executor.DataDir);
+            ApplySimpleMode();
             Closing += delegate { try { BgPage.Shutdown(); } catch { } };
 
             // 首次运行引导：等界面画完再弹，避免挡住首帧
@@ -172,6 +174,85 @@ namespace XseShell
             _guardTimer.Tick += OnGuardTick;
             _guardTimer.Start();
             Dispatcher.BeginInvoke(new Action(GuardTickOnce), DispatcherPriority.Background);
+        }
+
+        // ---------- 普通用户模式 ----------
+
+        public void SetSimpleMode(bool simple)
+        {
+            _cfg.SimpleMode = simple;
+            _cfg.Save(_executor.DataDir);
+            ApplySimpleMode();
+            if (!simple) MainTabs.SelectedItem = OverviewTab;
+        }
+
+        private void OnToggleMode(object sender, RoutedEventArgs e)
+        {
+            SetSimpleMode(!_cfg.SimpleMode);
+        }
+
+        private void ApplySimpleMode()
+        {
+            bool simple = _cfg.SimpleMode;
+            HomeTab.Visibility = simple ? Visibility.Visible : Visibility.Collapsed;
+            OverviewTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            OptimizeTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            AppsTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            BackgroundTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            StorageTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            RoutingTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            AdbTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            SettingsTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+
+            ModeButton.Content = simple ? "高级工具" : "回到简洁版";
+            TitleText.Text = simple ? "XG 电脑助手" : "XG SYSTEM ENGINE";
+            Title = simple ? "XG 电脑助手" : "XG SYSTEM ENGINE 2.2";
+            SubtitleText.Text = simple ? "一键加速 · 清理空间 · 常用软件保护" : "系统性能引擎 · 拓扑识别与策略执行";
+            TierCard.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            BottomBar.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            ElevationBar.Visibility = simple
+                ? Visibility.Collapsed
+                : (_elevated ? Visibility.Collapsed : Visibility.Visible);
+
+            if (simple)
+            {
+                MainTabs.SelectedItem = HomeTab;
+            }
+            else if (MainTabs.SelectedItem == HomeTab || MainTabs.SelectedItem == null)
+            {
+                MainTabs.SelectedItem = OverviewTab;
+            }
+        }
+
+        /// <summary>给简洁首页用：只做电源计划和前台优先，不假装“清内存=提速”。</summary>
+        public string QuickBoost()
+        {
+            var done = new List<string>();
+            var failed = new List<string>();
+            try
+            {
+                _executor.ApplyPowerPlan();
+                done.Add("电源计划");
+            }
+            catch (Exception ex) { failed.Add("电源计划（" + ex.Message + "）"); }
+
+            try
+            {
+                _executor.BoostForeground();
+                done.Add("前台程序优先");
+            }
+            catch (Exception ex) { failed.Add("前台优先（" + ex.Message + "）"); }
+
+            _cfg.BackgroundAutoFreeze = true;
+            _cfg.BackgroundAutoTidy = true;
+            _cfg.Save(_executor.DataDir);
+
+            if (done.Count > 0)
+                return "已加速：" + string.Join("、", done.ToArray()) +
+                       (failed.Count > 0 ? "；还有一项没生效，不影响使用" : "");
+            if (!_elevated)
+                return "这次没加速成功。关掉本程序后，右键选择“以管理员身份运行”再试。";
+            return "这次没加速成功，可以稍后再试。";
         }
 
         // ---------- 配置与引导 ----------

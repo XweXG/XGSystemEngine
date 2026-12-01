@@ -1,72 +1,36 @@
-XG SYSTEM ENGINE 2.1.0 · 存储与后台治理版 · 安装说明
+XG 电脑助手 2.2.0 · 简洁版安装说明
+（完整名称：XG SYSTEM ENGINE 2.2.0）
 
-一、Windows
-  Win10/11 安装包：XSE-Setup-2.1.0-Win10-11.exe
-    - 自带 .NET 8 运行时，无需额外安装 .NET
-    - 默认装到 %LOCALAPPDATA%\Programs\XGSystemEngine，当前用户权限，不需要管理员
-    - 安装后从开始菜单或桌面快捷方式启动
-    - 建议以管理员身份运行，后台冻结/恢复与磁盘整理需要相应权限
+一、装哪个
+  Win10/11 安装包：XSE-Setup-2.2.0-Win10-11.exe
+    - 自带 .NET 8 运行时，不需要另外装 .NET
+    - 默认装到当前用户目录，不需要管理员权限
+    - 想用后台治理、磁盘整理时，右键选择“以管理员身份运行”更完整
 
-  Win7/8 安装包：XSE-Setup-2.1.0-Win7-8.exe
-    - 基于 .NET Framework 4.8，系统需已安装 .NET Framework 4.8
-    - 需要 Windows 7 SP1 及 Universal CRT（KB2999226，通常随 Windows Update 安装）
-    - 仅支持 64 位系统（核心引擎为 x64）
+  Win7/8 安装包：XSE-Setup-2.2.0-Win7-8.exe
+    - 需要系统已装 .NET Framework 4.8
+    - 仅支持 64 位系统；Win7 需 SP1 和 Universal CRT（KB2999226）
 
-  便携版 ZIP：解压即用，不写安装目录；配置与冻结状态保存在 %LOCALAPPDATA%\XGSystemEngine
+  便携版 ZIP：解压即用，不写安装目录。配置保存在 %LOCALAPPDATA%\XGSystemEngine。
 
-二、Windows 2.1 存储治理
-  - 新增「存储治理」页：可释放空间、系统盘剩余、扫描文件数、磁盘卷、可清理类别
-  - 只扫用户临时目录、Windows 临时目录、Chrome/Edge/Firefox 缓存、崩溃转储、超过 7 天的 XSE 旧日志
-  - 临时文件默认只删 30 分钟前的文件；浏览器运行中跳过其缓存；不删除桌面、下载、文档、照片
-  - 磁盘碎片分析/整理调用系统 defrag.exe：分析 /A /V，整理 /O /V（Win7/8 回退 /X /V），会触发 UAC
-  - SSD 以 TRIM/优化为主，不执行频繁全盘 defrag
+二、打开后怎么用
+  默认是简洁首页，只有三个大按钮：
+   1. 一键加速：把前台程序和电源调到更积极的状态；不会删文件，也不会把“清内存”冒充提速。
+   2. 清理空间：先扫描，再让你确认；只清临时文件和缓存，不碰桌面、下载、文档、照片。
+   3. 保持常用软件：优先保留你常开的程序，只让无关更新器休息。
 
-三、Windows 2.1 后台治理
-  - 分类：前台 / 可见窗口 / 音频 / I-O / 深度后台 / 受保护 / 已冻结
-  - 冻结：NtSuspendProcess 可逆挂起，不结束进程；系统目录、前台、可见窗口、音频、
-    I-O 活跃、浏览器、聊天支付、输入法、云同步、开发工具等默认不冻结
-  - 常用保活：Config 新增 bgkeep 手动名单；bg-usage.txt 记录前台使用，7 天内出现
-    ≥3 次自动标记「常用软件保活」，优先不冻结
-  - 无关后台清理：只匹配 updater/updatehelper/updateservice/setup/installer/telemetry/
-    crashpad/crashreporter/feedback/diagnostic 等名称；要求空闲 ≥10 分钟、非保护/非前台/
-    无可见窗口/无音频/无 I-O/非系统目录，排除 Windows 更新自身，确认后才结束进程
-  - 自动冻结：默认开启，5 分钟空闲阈值、均衡策略；低端 CPU 单轮最多 2 个
-  - 退出/下次启动：按 pid + 创建时间核对后自动恢复之前的冻结，避免误恢复复用 PID
-  - 一键整理：EcoQoS、低内存优先级、Working Set 修剪、移出 P 核 / CPU Sets，不结束进程
-  - 结束选中：仍需二次确认，可能丢失未保存数据；优先使用「冻结/恢复」
+  右上角“高级工具”是给愿意折腾的人用的：
+   优化、应用加速、后台管理、存储治理、资源调度、安卓无线、设置都还在，没有删功能。
+  点“回到简洁版”随时回来。
 
-四、CPU 与媒体解码
-  - CpuProfile：≤4 核或无 AVX2 判定 LowEnd；扫描间隔 9 秒 → 14 秒；自动冻结单轮上限降到 2；
-    解码线程低端 2、普通最多 4；不强行要求 AVX/AVX2
-  - MediaDecode：图片走 WIC 按目标宽度解码；视频/未知格式走 Shell 缩略图，复用系统编解码器
-    出小图；只做缩略图，不替代完整播放器
+三、清理与后台的边界
+  - 临时文件默认只删 30 分钟前的；浏览器正在运行时跳过它的缓存。
+  - 不删除桌面、下载、文档、照片；不做“全盘清空”。
+  - 后台冻结是可逆挂起，不结束进程；前台、音频、系统应用、输入法、聊天支付等默认保护。
+  - 磁盘分析/整理调用系统 defrag.exe，会弹 UAC；SSD 以 TRIM/优化为主。
 
-五、Android（两个独立 APK，可同时安装）
-  XSE-Full-2.1.0.apk   包名 com.xg.xse       Android 7.0+（API 24），标准版
-  XSE-Lite-2.1.0.apk   包名 com.xg.xse.lite  Android 4.4+（API 19），轻量版/手表
-  两版使用同一 release 密钥，签名证书 SHA-256：
-  9E58B539133AB7A9EA0DB93311CCC743BC9E5BD8F46E51FBA3077B6263884276
-
-六、Android 2.1 存储与保活
-  - 存储卡片：StatFs 读取内部存储总/可用；递归统计本应用 cacheDir + externalCacheDir；
-    只清本应用缓存，不碰其他应用数据，不申请 MANAGE_EXTERNAL_STORAGE
-  - 常用应用识别：UsageStatsManager 最近 7 天、前台累计 ≥5 分钟，最多 12 个；需在系统设置
-    手动授予「使用情况访问」，未授权时自动跳过
-  - 保活服务：XseKeepAliveService 前台服务 + 低优先级通知 + START_STICKY，只保 XSE 自身；
-    系统内存极紧时仍可能被回收，不做互相唤醒/链式保活
-  - 无 root：标准版和轻量版都执行只读扫描（第三方后台、前台、可见窗口、音频占用），
-    不执行冻结与 am kill-all；有 root 才用 am set-inactive + standby-bucket
-  - 自动冻结：每 2 分钟扫描一次；XSE 进程存活期间生效；可随时「解冻」
-  - 一键整理：am kill-all + drop_caches；所有写入均为运行时状态，重启恢复
-  - 2.1 新增 FOREGROUND_SERVICE、POST_NOTIFICATIONS、PACKAGE_USAGE_STATS 三个权限；
-    不申请无障碍、设备管理员、全盘存储权限。若上架 Google Play，需在隐私政策说明用途
-
-七、守护进程
-  设置页「引擎守护」可启用开机自启（HKCU Run），命令含
-  --auto --boost --power-auto --auto-profile --trim-mem 85 --status
-  UI 每 15 秒读取心跳，显示 CPU、工作集、系统内存、加速次数、电源计划。
-
-八、升级提示
-  - Windows 2.1 可直接覆盖 2.0 安装目录；配置会保留并新增 bgkeep
-  - Android 2.1 与 2.0 使用同一签名，可直接覆盖安装；Full/Lite 包名不同可并存
-  - 安装包未做 EV 代码签名，SmartScreen 可能提示「未知发布者」
+四、手机端
+  XSE-Full-2.2.0.apk：Android 7.0+，完整版
+  XSE-Lite-2.2.0.apk：Android 4.4+，老手机/手表/电视/盒子轻量版
+  默认也是大按钮；后台、存储、温控收在“高级工具”里。
+  手机没有 root 时不会假装能强行关闭其他应用；只做本应用缓存清理和系统允许的保活。

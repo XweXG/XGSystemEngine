@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.BufferedReader;
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
 
     private TextView statusView;
     private TextView logView;
+    private TextView simpleResult;
     private TextView tempView;
     private Button bigBtn;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -119,15 +121,15 @@ public class MainActivity extends Activity {
         root.setPadding(pad, dp(watch ? 10 : tv ? 20 : 16), pad, dp(10));
 
         TextView title = new TextView(this);
-        title.setText("XG SE LITE");
+        title.setText("XG 轻量助手");
         title.setTextColor(TEXT);
-        title.setTextSize(watch ? 15 : tv ? 25 : 19);
+        title.setTextSize(watch ? 16 : tv ? 25 : 22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(watch || tv ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("v2.1.0-lite · 存储治理 · 常用保活 · Android 4.4+ · " + formFactor + " · 遥控 / 触控自适应");
+        sub.setText("让老手机轻一点 · 不用懂参数 · " + formFactor);
         sub.setTextColor(MUTED);
         sub.setTextSize(watch ? 9 : tv ? 14 : 11);
         sub.setGravity(watch || tv ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
@@ -164,7 +166,53 @@ public class MainActivity extends Activity {
         blp.topMargin = dp(8);
         root.addView(bigBtn, blp);
 
-        root.addView(tempRow());
+        if (!watch && !tv) {
+            Button cleanBtn = new Button(this);
+            cleanBtn.setText("清理空间");
+            cleanBtn.setAllCaps(false);
+            cleanBtn.setTextSize(17);
+            cleanBtn.setTextColor(Color.WHITE);
+            cleanBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            GradientDrawable cbg = new GradientDrawable();
+            cbg.setColor(0xFF3A6EA8);
+            cbg.setCornerRadius(dp(12));
+            cleanBtn.setBackground(cbg);
+            cleanBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { runAsync(simpleCleanAction); }
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
+            clp.topMargin = dp(8);
+            root.addView(cleanBtn, clp);
+        }
+
+        simpleResult = new TextView(this);
+        simpleResult.setText("点上面任意一个按钮开始。");
+        simpleResult.setTextColor(MUTED);
+        simpleResult.setTextSize(watch ? 9 : 11);
+        simpleResult.setPadding(dp(4), dp(10), dp(4), dp(4));
+        root.addView(simpleResult);
+
+        Button advBtn = new Button(this);
+        advBtn.setText("高级工具（后台、存储、温控）");
+        advBtn.setAllCaps(false);
+        advBtn.setTextSize(watch ? 9 : 12);
+        advBtn.setTextColor(0xFFAEB9CA);
+        GradientDrawable advBg = new GradientDrawable();
+        advBg.setColor(0xFF1B2130);
+        advBg.setCornerRadius(dp(9));
+        advBtn.setBackground(advBg);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(watch ? 38 : 46));
+        alp.topMargin = dp(8);
+        root.addView(advBtn, alp);
+
+        LinearLayout advancedPanel = new LinearLayout(this);
+        advancedPanel.setOrientation(LinearLayout.VERTICAL);
+        advancedPanel.setVisibility(View.GONE);
+        root.addView(advancedPanel);
+
+        advancedPanel.addView(tempRow());
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -189,7 +237,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() { showStorageDialog(); }
         }));
-        root.addView(row);
+        advancedPanel.addView(row);
 
         logView = new TextView(this);
         logView.setTextColor(0xFFAEBBCB);
@@ -197,12 +245,20 @@ public class MainActivity extends Activity {
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setTextIsSelectable(false);
         logView.setPadding(dp(2), dp(6), dp(2), dp(4));
+        advancedPanel.addView(logView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(watch ? 100 : 180)));
 
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(logView, llp);
+        final LinearLayout panel = advancedPanel;
+        advBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            }
+        });
 
-        setContentView(root);
+        ScrollView page = new ScrollView(this);
+        page.setFillViewport(true);
+        page.addView(root);
+        setContentView(page);
         if (tv || noTouch) bigBtn.requestFocus();
         append("轻量版就绪 · " + formFactor + " · 手势/遥控均可操作。");
         runAsync(statusAction);
@@ -211,6 +267,28 @@ public class MainActivity extends Activity {
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void setSimpleResult(final String text) {
+        ui.post(new Runnable() {
+            @Override public void run() {
+                if (simpleResult != null) simpleResult.setText(text);
+            }
+        });
+    }
+
+    private String simpleHeadline() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            StatFs stat = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+            return "手机状态正常\n可用内存 " + formatBytes(mi.availMem)
+                    + " · 剩余存储 " + formatBytes(stat.getAvailableBytes())
+                    + "\n点按钮就行，不用懂参数";
+        } catch (Throwable t) {
+            return "手机状态正常\n点按钮就行，不用懂参数";
+        }
     }
 
     private View tempRow() {
@@ -1158,6 +1236,21 @@ public class MainActivity extends Activity {
         govWritten = false;
     }
 
+    private final Runnable simpleCleanAction = new Runnable() {
+        @Override
+        public void run() {
+            long before = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
+            cleanCache();
+            setSimpleResult("已清理 " + formatBytes(before)
+                    + " 本应用缓存。照片、聊天记录和你的文件都没有动。");
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (statusView != null) statusView.setText(simpleHeadline());
+                }
+            });
+        }
+    };
+
     private final Runnable statusAction = new Runnable() {
         @Override
         public void run() {
@@ -1182,8 +1275,7 @@ public class MainActivity extends Activity {
             append("策略 " + (evidence.length() > 0 || isVendorDevice()
                     ? "保持原调度，不叠加厂商模式" : "保守 interactive / ondemand"));
 
-            final String head = String.format(Locale.US, "%s %s · %s · 可用 %s · root %s",
-                    Build.MANUFACTURER, Build.MODEL, formFactor, mbText(avail), root ? "有" : "无");
+            final String head = simpleHeadline();
             ui.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1203,8 +1295,18 @@ public class MainActivity extends Activity {
                 append("== 一键释放（轻量 / 兼容）==");
                 append("形态 " + formFactor + " · " + thermalSummary());
                 if (!detectRoot()) {
-                    append("无 root，只读模式，未执行写操作。");
+                    long beforeCache = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
+                    append("无 root，只读模式，不硬关其他 App。");
                     append("老设备建议：开发者选项 → 后台进程限制，或 PC 无线 ADB。");
+                    cleanCache();
+                    long cleared = Math.max(0, beforeCache - dirSize(getCacheDir()) - dirSize(getExternalCacheDir()));
+                    setSimpleResult("已清理 " + formatBytes(cleared)
+                            + " 本应用缓存。没有 root，其他 App 由系统管理，不会被硬关。");
+                    ui.post(new Runnable() {
+                        @Override public void run() {
+                            if (statusView != null) statusView.setText(simpleHeadline());
+                        }
+                    });
                     return;
                 }
                 if (thermalCritical()) {
@@ -1291,7 +1393,7 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== XG SE Lite ==");
-            append("v2.0.0-lite · minSdk 19 · Android 4.4+");
+            append("v2.2.0-lite · minSdk 19 · Android 4.4+");
             append("后台治理：Android 6.0+ 且 root 时用 am set-inactive 冻结；无 root / 低版本只读或仅整理。");
             append("形态：手机 / 平板 / 手表 / TV / 电视盒子 / 车机 / 无触控设备");
             append("适配：小屏与圆屏排版、D-pad 焦点、无触控、低内存、无 Google 服务降级");
@@ -1303,5 +1405,6 @@ public class MainActivity extends Activity {
         }
     };
 }
+
 
 

@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
 
     private TextView statusView;
     private TextView logView;
+    private TextView simpleResult;
     private TextView tempView;
     private TextView backgroundView;
     private TextView bgBadge;
@@ -107,14 +108,14 @@ public class MainActivity extends Activity {
         root.setPadding(pad, dp(18), pad, dp(12));
 
         TextView title = new TextView(this);
-        title.setText("XG SYSTEM ENGINE");
+        title.setText("XG 手机助手");
         title.setTextColor(TEXT);
-        title.setTextSize(21);
+        title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("v2.1.0 · 存储治理 · 常用保活 · 后台生态 · root 自动识别");
+        sub.setText("让手机更轻快 · 不用懂参数");
         sub.setTextColor(MUTED);
         sub.setTextSize(12);
         sub.setPadding(0, dp(4), 0, dp(12));
@@ -122,23 +123,58 @@ public class MainActivity extends Activity {
 
         statusView = new TextView(this);
         statusView.setTextColor(TEXT);
-        statusView.setTextSize(13);
-        statusView.setLineSpacing(dp(2), 1f);
-        statusView.setPadding(dp(14), dp(12), dp(14), dp(12));
+        statusView.setTextSize(14);
+        statusView.setLineSpacing(dp(3), 1f);
+        statusView.setPadding(dp(16), dp(14), dp(16), dp(14));
         GradientDrawable card = new GradientDrawable();
         card.setColor(CARD);
         card.setCornerRadius(dp(12));
         statusView.setBackground(card);
+        statusView.setText("正在读取手机状态…");
         root.addView(statusView, fullWidth());
 
-        root.addView(buttonRow(new String[]{"刷新状态", "一键优化"},
-                new Runnable[]{statusAction, optimizeAction}));
-        root.addView(tempRow());
+        root.addView(simpleActionCard("01 · 让手机快一点", "一键加速",
+                "清掉临时缓存，能回收的内存顺手回收；不会假装清内存就是提速。",
+                "立即加速", 0xFF2E8B72, simpleBoostAction), fullWidth());
+        root.addView(simpleActionCard("02 · 腾出空间", "清理空间",
+                "只清本应用缓存，不碰照片、聊天记录和你的文件。",
+                "清理一下", 0xFF3A6EA8, simpleCleanAction), fullWidth());
+        root.addView(simpleActionCard("03 · 常用应用不被乱关", "保持常用软件",
+                "常用 App 优先保留，只让无关后台休息；系统仍可能回收，尽量温柔。",
+                "开启保护", 0xFF9A6A2B, simpleKeepAction), fullWidth());
+
+        simpleResult = new TextView(this);
+        simpleResult.setText("点上面任意一个按钮开始。");
+        simpleResult.setTextColor(MUTED);
+        simpleResult.setTextSize(11);
+        simpleResult.setPadding(dp(4), dp(10), dp(4), dp(6));
+        root.addView(simpleResult);
+
+        Button advancedBtn = new Button(this);
+        advancedBtn.setText("高级工具（后台、存储、温控）");
+        advancedBtn.setAllCaps(false);
+        advancedBtn.setTextSize(12);
+        advancedBtn.setTextColor(0xFFAEB9CA);
+        GradientDrawable advBg = new GradientDrawable();
+        advBg.setColor(0xFF1B2130);
+        advBg.setCornerRadius(dp(9));
+        advancedBtn.setBackground(advBg);
+        root.addView(advancedBtn, fullWidth());
+
+        LinearLayout advancedPanel = new LinearLayout(this);
+        advancedPanel.setOrientation(LinearLayout.VERTICAL);
+        advancedPanel.setVisibility(View.GONE);
+        root.addView(advancedPanel, fullWidth());
+
         bgAuto = prefs.getBoolean("bg_auto", false);
         Set<String> savedFrozen = prefs.getStringSet("bg_frozen", null);
         if (savedFrozen != null) bgFrozen.addAll(savedFrozen);
-        root.addView(backgroundCard(), fullWidth());
-        root.addView(storageCard(), fullWidth());
+
+        advancedPanel.addView(buttonRow(new String[]{"刷新状态", "一键优化"},
+                new Runnable[]{statusAction, optimizeAction}));
+        advancedPanel.addView(tempRow());
+        advancedPanel.addView(backgroundCard(), fullWidth());
+        advancedPanel.addView(storageCard(), fullWidth());
         if (prefs.getBoolean("keep_alive", false)) {
             keepAliveBtn.setText("保活服务：开");
             try {
@@ -146,27 +182,34 @@ public class MainActivity extends Activity {
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(keep); else startService(keep);
             } catch (Throwable ignored) { }
         }
-        root.addView(buttonRow(new String[]{"释放内存", "预热常用应用"},
+        advancedPanel.addView(buttonRow(new String[]{"释放内存", "预热常用应用"},
                 new Runnable[]{releaseAction, preloadAction}));
-        root.addView(buttonRow(new String[]{"兼容检测", "无线 ADB", "关于"},
+        advancedPanel.addView(buttonRow(new String[]{"兼容检测", "无线 ADB", "关于"},
                 new Runnable[]{compatAction, adbHelpAction, aboutAction}));
 
         logView = new TextView(this);
         logView.setTextColor(0xFFAEBBCB);
-        logView.setTextSize(12);
+        logView.setTextSize(11);
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setTextIsSelectable(true);
         logView.setPadding(dp(4), dp(10), dp(4), dp(10));
+        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(180));
+        logLp.topMargin = dp(8);
+        advancedPanel.addView(logView, logLp);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(logView);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        lp.topMargin = dp(8);
-        root.addView(scroll, lp);
+        final LinearLayout panel = advancedPanel;
+        advancedBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            }
+        });
 
-        setContentView(root);
-        append("就绪。标准版支持 Android 7.0+，轻量版请安装 XG SE Lite。");
+        ScrollView page = new ScrollView(this);
+        page.setFillViewport(true);
+        page.addView(root);
+        setContentView(page);
+        append("就绪。标准版支持 Android 7.0+；轻量版请安装 XG SE Lite。");
         runAsync(new Runnable() {
             @Override public void run() {
                 loadCommonPackages();
@@ -182,6 +225,82 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(10);
         return lp;
+    }
+
+    private View simpleActionCard(String kicker, String title, String desc,
+                                  String buttonText, int color, final Runnable action) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(CARD);
+        bg.setCornerRadius(dp(12));
+        card.setBackground(bg);
+
+        TextView k = new TextView(this);
+        k.setText(kicker);
+        k.setTextColor(color == 0xFF3A6EA8 ? 0xFF8FB6FF : (color == 0xFF9A6A2B ? 0xFFF0B45A : ACCENT));
+        k.setTextSize(11);
+        k.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(k);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(TEXT);
+        t.setTextSize(21);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(4), 0, dp(4));
+        card.addView(t);
+
+        TextView d = new TextView(this);
+        d.setText(desc);
+        d.setTextColor(MUTED);
+        d.setTextSize(12);
+        d.setLineSpacing(dp(2), 1f);
+        card.addView(d);
+
+        Button b = new Button(this);
+        b.setText(buttonText);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        GradientDrawable bb = new GradientDrawable();
+        bb.setColor(color);
+        bb.setCornerRadius(dp(10));
+        b.setBackground(bb);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { runAsync(action); }
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
+        blp.topMargin = dp(10);
+        card.addView(b, blp);
+        return card;
+    }
+
+    private void setSimpleResult(final String text) {
+        ui.post(new Runnable() {
+            @Override public void run() {
+                if (simpleResult != null) simpleResult.setText(text);
+            }
+        });
+    }
+
+    private String simpleHeadline() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            StatFs stat = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+            return "手机状态正常\n可用内存 " + formatBytes(mi.availMem)
+                    + " · 剩余存储 " + formatBytes(stat.getAvailableBytes())
+                    + "\n点下面按钮就行";
+        } catch (Throwable t) {
+            return "手机状态正常\n点下面按钮就行";
+        }
     }
 
     private int dp(int v) {
@@ -1286,6 +1405,89 @@ public class MainActivity extends Activity {
 
     // ---------- 动作 ----------
 
+    private final Runnable simpleBoostAction = new Runnable() {
+        @Override
+        public void run() {
+            long cacheBefore = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
+            long memBefore = memAvailableKB();
+            cleanOwnCache();
+            boolean root = detectRoot();
+            if (root) {
+                runRoot("am kill-all 2>&1");
+                runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
+            }
+            long memAfter = memAvailableKB();
+            final String msg;
+            if (root) {
+                msg = "已经加速：清掉缓存 " + formatBytes(cacheBefore)
+                        + "，可用内存 " + mbText(memBefore) + " → " + mbText(memAfter)
+                        + "。不会删你的照片和聊天。";
+            } else {
+                msg = "缓存清了 " + formatBytes(cacheBefore)
+                        + "。这台手机没有开放高级权限，其他 App 由系统管理，不会硬关；"
+                        + "日常用“清理空间”和“常用保护”就够。";
+            }
+            setSimpleResult(msg);
+            ui.post(new Runnable() {
+                @Override public void run() { statusView.setText(simpleHeadline()); }
+            });
+        }
+    };
+
+    private final Runnable simpleCleanAction = new Runnable() {
+        @Override
+        public void run() {
+            long cacheBefore = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
+            cleanOwnCache();
+            setSimpleResult("已清理 " + formatBytes(cacheBefore)
+                    + " 本应用缓存。照片、聊天记录和你的文件都没有动。");
+            ui.post(new Runnable() {
+                @Override public void run() { statusView.setText(simpleHeadline()); }
+            });
+        }
+    };
+
+    private final Runnable simpleKeepAction = new Runnable() {
+        @Override
+        public void run() {
+            loadCommonPackages();
+            boolean granted = false;
+            try {
+                android.app.AppOpsManager ops = (android.app.AppOpsManager)
+                        getSystemService(Context.APP_OPS_SERVICE);
+                int mode = ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+                        android.os.Process.myUid(), getPackageName());
+                granted = mode == android.app.AppOpsManager.MODE_ALLOWED;
+            } catch (Throwable t) {
+                granted = false;
+            }
+
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (!prefs.getBoolean("keep_alive", false)) {
+                        Intent svc = new Intent(MainActivity.this, XseKeepAliveService.class);
+                        try {
+                            if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+                            prefs.edit().putBoolean("keep_alive", true).apply();
+                            if (keepAliveBtn != null) keepAliveBtn.setText("保活服务：开");
+                        } catch (Throwable ignored) { }
+                    }
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 88);
+                    }
+                }
+            });
+
+            if (!granted) {
+                openUsageAccess();
+                setSimpleResult("先允许“使用情况访问”：在打开的设置页里找到 XG 手机助手并允许，再回来点一次“开启保护”。");
+            } else {
+                setSimpleResult("已开启常用保护，正在优先保留你常用的 "
+                        + commonPackages.size() + " 个应用。系统内存极紧时仍可能回收。");
+            }
+        }
+    };
+
     private final Runnable statusAction = new Runnable() {
         @Override
         public void run() {
@@ -1329,10 +1531,7 @@ public class MainActivity extends Activity {
             append("root " + (root ? "已检测到（su 可用）" : "未检测到，进入只读模式"));
             if (!root) append("提示：可在 PC 端用无线 ADB 下发同样的优化（见说明）。");
 
-            final String headline = String.format(Locale.US,
-                    "Android %s · %d 核 · 可用 %s / %s · root %s",
-                    Build.VERSION.RELEASE, nCores, mbText(avail), mbText(mi.totalMem / 1024),
-                    root ? "有" : "无");
+            final String headline = simpleHeadline();
             ui.post(new Runnable() {
                 @Override
                 public void run() { statusView.setText(headline); }
@@ -1544,8 +1743,8 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== 关于 / 量化口径 ==");
-            append("标准版 v2.0.0 · minSdk 24（Android 7.0+）· targetSdk 33");
-            append("轻量版 XG SE Lite：v2.0.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
+            append("标准版 v2.2.0 · minSdk 24（Android 7.0+）· targetSdk 33");
+            append("轻量版 XG SE Lite：v2.2.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
             append("后台治理：root 下用 am set-inactive / standby-bucket 冻结，前台/音频/系统应用永不处理；无 root 只读。");
             append("冻结语义：系统 inactive，不是 SIGSTOP；用户再次启动应用时由系统恢复，不造成进程挂起。");
             append("内存口径：/proc/meminfo 的 MemAvailable（不可读时用 MemFree+Buffers+Cached）");
@@ -1553,7 +1752,8 @@ public class MainActivity extends Activity {
             append("调度策略：厂商高性能迹象存在时保持原调度；AOSP 只走 schedutil 保守档。");
             append("温控：用户可调上限 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先。");
             append("优化项：保守 governor、fstrim、am kill-all、drop_caches；所有写入要求 root。");
-            append("没有 root 时本应用不会尝试提权或注入，也不声明任何 uses-permission。");
+            append("没有 root 时本应用不会尝试提权或注入；只申请通知、前台服务和“使用情况访问”三项可见权限，均可在系统设置里关闭。");
         }
     };
 }
+

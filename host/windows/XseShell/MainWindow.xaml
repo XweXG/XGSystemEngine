@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:XseShell"
-        Title="XG SYSTEM ENGINE 2.1"
+        Title="XG SYSTEM ENGINE 2.2"
         Height="900" Width="1120"
         MinHeight="680" MinWidth="940"
         Background="#0F1115" Foreground="#E6E9EF"
@@ -91,20 +91,24 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="XG SYSTEM ENGINE" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock x:Name="TitleText" Text="XG SYSTEM ENGINE" FontSize="26" FontWeight="Bold"/>
                     <TextBlock x:Name="SubtitleText" Text="系统性能引擎 · 拓扑识别与策略执行"
                                Foreground="#7C8595" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
 
-                <Border Grid.Column="1" CornerRadius="8" Background="#141A26"
-                        BorderBrush="#232C3F" BorderThickness="1" Padding="14,10"
-                        VerticalAlignment="Center">
-                    <StackPanel>
-                        <TextBlock Text="当前档位" Foreground="#7C8595" FontSize="11"/>
-                        <TextBlock x:Name="TierText" Text="—" FontSize="16" FontWeight="SemiBold"
-                                   Foreground="#6FA8FF" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ModeButton" Content="高级模式" Style="{StaticResource BaseButton}"
+                            Click="OnToggleMode" Margin="0,0,10,0" Padding="12,8"/>
+                    <Border x:Name="TierCard" CornerRadius="8" Background="#141A26"
+                            BorderBrush="#232C3F" BorderThickness="1" Padding="14,10"
+                            VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="当前档位" Foreground="#7C8595" FontSize="11"/>
+                            <TextBlock x:Name="TierText" Text="—" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="#6FA8FF" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -126,11 +130,16 @@
         </Border>
 
         <!-- 主体 -->
-        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0"
+        <TabControl x:Name="MainTabs" Grid.Row="2" Background="Transparent" BorderThickness="0"
                     Margin="18,0,18,0" Padding="0">
 
+            <!-- 简洁首页：普通用户默认只看到这一页 -->
+            <TabItem x:Name="HomeTab" Header="首页">
+                <local:SimplePage x:Name="SimplePage"/>
+            </TabItem>
+
             <!-- 概览 -->
-            <TabItem Header="概览">
+            <TabItem x:Name="OverviewTab" Header="概览">
                 <Border Margin="8,12,8,8" Background="#12161F" BorderBrush="#1E2532"
                         BorderThickness="1" CornerRadius="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
@@ -155,7 +164,7 @@
             </TabItem>
 
             <!-- 优化 -->
-            <TabItem Header="优化">
+            <TabItem x:Name="OptimizeTab" Header="优化">
                 <Grid Margin="8,12,8,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -240,7 +249,7 @@
             </TabItem>
 
             <!-- 应用加速 -->
-            <TabItem Header="应用加速">
+            <TabItem x:Name="AppsTab" Header="应用加速">
                 <Grid Margin="8,12,8,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -302,16 +311,16 @@
             </TabItem>
 
             <!-- 后台管理 -->
-            <TabItem Header="后台管理">
+            <TabItem x:Name="BackgroundTab" Header="后台管理">
                 <local:BackgroundPage x:Name="BgPage"/>
             </TabItem>
 
-            <TabItem Header="存储治理">
+            <TabItem x:Name="StorageTab" Header="存储治理">
                 <local:StoragePage x:Name="StoragePage"/>
             </TabItem>
 
             <!-- 资源调度 -->
-            <TabItem Header="资源调度">
+            <TabItem x:Name="RoutingTab" Header="资源调度">
                 <Grid Margin="8,12,8,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -412,7 +421,7 @@
             </TabItem>
 
             <!-- 安卓无线 ADB -->
-            <TabItem Header="安卓无线">
+            <TabItem x:Name="AdbTab" Header="安卓无线">
                 <Grid Margin="8,12,8,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -468,7 +477,7 @@
             </TabItem>
 
             <!-- 设置 -->
-            <TabItem Header="设置">
+            <TabItem x:Name="SettingsTab" Header="设置">
                 <Border Margin="8,12,8,8" Background="#12161F" BorderBrush="#1E2532"
                         BorderThickness="1" CornerRadius="10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
@@ -542,7 +551,7 @@
         </TabControl>
 
         <!-- 状态栏 -->
-        <Border Grid.Row="3" Background="#0B0D12" Padding="26,10" Margin="0,10,0,0">
+        <Border x:Name="BottomBar" Grid.Row="3" Background="#0B0D12" Padding="26,10" Margin="0,10,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -554,3 +563,5 @@
         </Border>
     </Grid>
 </Window>
+
+

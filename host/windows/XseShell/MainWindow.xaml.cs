@@ -62,7 +62,7 @@ namespace XseShell
                 DetectRuntime(), _elevated ? "管理员" : "普通用户");
 
             DataPathText.Text = "数据目录：" + _executor.DataDir;
-            VersionText.Text = "XG SYSTEM ENGINE v2.1.0 · 存储与后台治理版 · Win7–Win11";
+            VersionText.Text = "XG SYSTEM ENGINE v2.2.0 · 存储与后台治理版 · Win7–Win11";
 
             InitFeatures();
         }
@@ -235,6 +235,7 @@ namespace XseShell
         }
     }
 }
+
 
 
 

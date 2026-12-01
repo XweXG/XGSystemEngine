@@ -15,7 +15,7 @@
     <Product>XG SYSTEM ENGINE</Product>
     <AssemblyTitle>XG SYSTEM ENGINE</AssemblyTitle>
     <ApplicationIcon>XSE.ico</ApplicationIcon>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <PublishReadyToRun Condition="'$(TargetFramework)' == 'net8.0-windows' and '$(Configuration)' == 'Release'">true</PublishReadyToRun>
@@ -26,3 +26,4 @@
   </ItemGroup>
 
 </Project>
+

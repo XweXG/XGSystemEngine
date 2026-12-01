@@ -13,6 +13,8 @@ namespace XseShell
         public bool AutoSuppress = true;
         public bool Configured = false;
         public bool LowMemory = true;
+        // 普通用户默认简洁首页；高级页面仍保留，可随时切回
+        public bool SimpleMode = true;
 
         // 后台生态治理
         public bool BackgroundAutoFreeze = true;
@@ -57,6 +59,7 @@ namespace XseShell
                         case "autosuppress": cfg.AutoSuppress = val == "1"; break;
                         case "configured": cfg.Configured = val == "1"; break;
                         case "lowmemory": cfg.LowMemory = val == "1"; break;
+                        case "simplemode": cfg.SimpleMode = val != "0"; break;
                         case "bgauto": cfg.BackgroundAutoFreeze = val == "1"; break;
                         case "bgtidy": cfg.BackgroundAutoTidy = val == "1"; break;
                         case "bgidle":
@@ -101,6 +104,7 @@ namespace XseShell
                     "autosuppress=" + (AutoSuppress ? "1" : "0"),
                     "configured=" + (Configured ? "1" : "0"),
                     "lowmemory=" + (LowMemory ? "1" : "0"),
+                    "simplemode=" + (SimpleMode ? "1" : "0"),
                     "bgauto=" + (BackgroundAutoFreeze ? "1" : "0"),
                     "bgtidy=" + (BackgroundAutoTidy ? "1" : "0"),
                     "bgidle=" + BackgroundIdleMinutes,
