@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xg.xse"
-    android:versionCode="25"
-    android:versionName="2.4.1">
+    android:versionCode="26"
+    android:versionName="2.5.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
 
@@ -21,6 +21,27 @@
             android:name=".XseKeepAliveService"
             android:exported="false" />
 
+
+        <service
+            android:name="com.xg.xse.rescue.RescueKeyboardService"
+            android:label="XSE 救援键盘"
+            android:permission="android.permission.BIND_INPUT_METHOD"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <activity
+            android:name="com.xg.xse.rescue.RescueActivity"
+            android:label="XSE 刷机救援台"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,4 +1,4 @@
-# XG SYSTEM ENGINE · Android 双版本 2.4.1
+# XG SYSTEM ENGINE · Android 双版本 2.5.0
 
 两个独立 APK，包名不同，可同时安装：
 
@@ -7,7 +7,35 @@
 | 标准版 Full | com.xg.xse | 24 (Android 7.0+) | 主流手机、折叠屏、平板、卷轴/滑盖设备 |
 | 轻量版 Lite | com.xg.xse.lite | 19 (Android 4.4+) | 老手机、低内存设备、手表、TV 盒子、车机、异形屏 |
 
-构建产物：`out/XSE-Full-2.4.1.apk`、`out/XSE-Lite-2.4.1.apk`，同一 release 密钥签名，可直接覆盖升级 2.4.0。
+构建产物：`out/XSE-Full-2.5.0.apk`、`out/XSE-Lite-2.5.0.apk`，同一 release 密钥签名，可直接覆盖升级 2.4.1。
+
+## 2.5.0：刷机后的异形屏救援
+
+这是 Android 专属功能，Windows 端仍是 2.2.0。面向刷了自定义 ROM / GSI / 解锁 BL 的玩机用户，尤其是折叠屏、卷轴屏、LG Wing 滑盖旋转屏和双屏设备。
+
+### 救援台
+
+`RescueActivity` 汇总机型、ROM 画像、形态、屏幕尺寸、显示数量、刘海安全区、铰链角度传感器和当前输入法。提供：
+
+- 复制完整诊断报告；
+- 显示 / 旋转 / 字体大小设置、输入法设置、切换输入法；
+- 刷新本页屏幕参数；
+- 检测到第二块显示时，显示“XSE 副屏救援面板”，并支持副屏输入测试。
+
+普通手机、没有异形/刷机特征时，不强行出现救援入口。
+
+### XSE 救援键盘（可选）
+
+`RescueKeyboardService` 是一个默认关闭的轻量输入法：
+
+- 只做英文、数字和常用符号，不含中文词库、联想、云输入；
+- 不申请联网权限，不记录按键，仅通过当前 `InputConnection` 提交文字；
+- 折叠屏展开 / 平板等宽屏自动切成左右分栏，窄屏为普通 QWERTY；
+- 需用户在系统“输入法设置”中手动启用并切换，不会自动夺取默认输入法。
+
+### 边界
+
+刷机包缺少铰链、卷轴、副屏或原厂输入法的底层 HAL / 系统服务时，普通应用无法凭公开 API 补出来。救援台只做识别、设置入口、应急键盘和副屏面板，不假装修复驱动。
 
 ## 2.4.1：ColorOS 16 繁星编译器
 
@@ -59,6 +87,7 @@ ColorOS 16 的繁星编译器是 OPPO 自研的 Java 到硬件跨级融合编译
 - `FOREGROUND_SERVICE`：前台保活服务必需。
 - `POST_NOTIFICATIONS`：Android 13+ 显示保活通知；拒绝后服务仍在任务管理器可见。
 - `PACKAGE_USAGE_STATS`：常用应用识别；属于特殊访问，需手动授权，未授权自动跳过。低内存设备不读取 UsageStats。
+- 救援键盘服务由系统 `BIND_INPUT_METHOD` 保护；应用不申请 `INTERNET`，键盘不联网、不记录。
 
 不申请存储全盘权限、不申请无障碍、不申请设备管理员。
 
@@ -77,8 +106,8 @@ export XSE_KS_PASS='签名口令'
 
 ## 设计口径
 
-- 标准版：完整诊断 + 形态画像 + 厂商画像 + 刷机 ROM 画像 + 后台治理 + 存储治理 + 保活。
-- 轻量版：单 Activity、无第三方库、无动画、关闭硬件加速；手表/小屏收紧字号与内边距；老设备用 `interactive/ondemand`。
+- 标准版：完整诊断 + 形态画像 + 厂商画像 + 刷机 ROM 画像 + 后台治理 + 存储治理 + 保活 + 刷机救援台 + 可选应急键盘。
+- 轻量版：单 Activity、无第三方库、无动画、关闭硬件加速；手表/小屏收紧字号与内边距；老设备用 `interactive/ondemand`；保留救援台和同一套可选应急键盘。
 - 无 root 只读扫描，不注入、不修改系统分区；root 后才执行冻结、`am kill-all` 等动作。
 - 保活对象仅限用户常用应用 + XSE 自身 + 必要系统组件；低内存设备不启动常驻保活。
 
@@ -88,17 +117,17 @@ export XSE_KS_PASS='签名口令'
 
 签名证书 SHA-256：`9e58b539133ab7a9ea0db93311ccc743bc9e5bdbf46e51fba3077b6263884276`。
 
-## 包体（2.4.1）
+## 包体（2.5.0）
 
 | APK | 包名 | versionCode | minSdk | APK 大小 | classes.dex |
 |---|---|---:|---:|---:|---:|
-| XSE-Full-2.4.1.apk | com.xg.xse | 25 | 24 | 53,739 B | 84,216 B |
-| XSE-Lite-2.4.1.apk | com.xg.xse.lite | 8 | 19 | 49,643 B | 75,132 B |
+| XSE-Full-2.5.0.apk | com.xg.xse | 26 | 24 | 66,091 B | 103,360 B |
+| XSE-Lite-2.5.0.apk | com.xg.xse.lite | 9 | 19 | 61,995 B | 94,624 B |
 
 两版均无 native lib。`android/app` 为早期单版本，已被 `android/full`、`android/lite` 取代，保留作历史参考。
 
 ## 验证边界
 
-已完成：Java 编译、d8、aapt2 打包、zipalign、apksigner 签名、`aapt2 dump badging` 版本校验、dex 类存在性检查。
+已完成：Java 编译、d8、aapt2 打包、zipalign、apksigner 签名、`aapt2 dump badging` 版本校验、dex 类存在性检查、APK 清单中 IME 服务 / `BIND_INPUT_METHOD` / `method.xml` 检查。
 
-未完成：没有 Android 真机/模拟器，折叠屏、卷轴屏、LG Wing 旋转、双屏、自定义 ROM/GSI、TV 盒子/手表的实际运行与按钮反馈尚未实测；形态/ROM 画像目前是编译级验证。
+未完成：没有 Android 真机/模拟器，折叠屏、卷轴屏、LG Wing 旋转、双屏、自定义 ROM/GSI、TV 盒子/手表、救援台按钮、副屏面板、救援键盘启用与实际打字均未实测；形态/ROM 画像目前是编译级验证。

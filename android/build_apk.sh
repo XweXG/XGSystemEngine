@@ -23,7 +23,7 @@ build_variant() {
   rm -rf "$out" && mkdir -p "$out/classes" "$out/dex" "$out/res"
 
   "$JAVA_HOME/bin/javac" -source 8 -target 8 -Xlint:-options \
-    -bootclasspath "$JAR" -d "$out/classes" $(find "$src/src" -name '*.java')
+    -bootclasspath "$JAR" -d "$out/classes" $(find "$src/src" "$ROOT/common/src" -name '*.java')
   find "$out/classes" -name '*.class' -print0 | \
     xargs -0 "$BT/d8" --release --lib "$JAR" --min-api "$minapi" --output "$out/dex"
 
@@ -39,8 +39,8 @@ build_variant() {
   "$BT/apksigner" verify --print-certs "$ROOT/out/$outname" | head -4
 }
 
-build_variant full 24 "Android 7.0+" "XSE-Full-2.4.1.apk"
-build_variant lite 19 "Android 4.4+" "XSE-Lite-2.4.1.apk"
+build_variant full 24 "Android 7.0+" "XSE-Full-2.5.0.apk"
+build_variant lite 19 "Android 4.4+" "XSE-Lite-2.5.0.apk"
 
 ls -lh "$ROOT/out"/*.apk
 

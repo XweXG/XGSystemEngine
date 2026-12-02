@@ -30,6 +30,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.xg.xse.rescue.RescueActivity;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -79,6 +81,15 @@ public class MainActivity extends Activity {
     private VendorProfile vendorProfile;
     private String vendorEvidenceCache;
     private FormFactorProfile formFactorProfile;
+    private final Runnable rescueAction = new Runnable() {
+        @Override public void run() { openRescue(); }
+    };
+    private final Runnable imeSettingsAction = new Runnable() {
+        @Override public void run() {
+            try { startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); }
+            catch (Throwable t) { setSimpleResult("系统没有开放输入法设置页"); }
+        }
+    };
 
     private static final int TEMP_MIN = 35;
     private static final int TEMP_MAX = 55;
@@ -99,6 +110,7 @@ public class MainActivity extends Activity {
         if (savedFrozen != null) bgFrozen.addAll(savedFrozen);
 
         FormFactorProfile ff = formFactor();
+        VendorProfile vv = vendor();
         watch = ff.watch;
         tv = ff.tv;
         round = ff.round;
@@ -187,6 +199,25 @@ public class MainActivity extends Activity {
         simpleResult.setPadding(dp(4), dp(10), dp(4), dp(4));
         root.addView(simpleResult);
 
+        if (!watch && !tv && (ff.unusual || vv.customRom || vv.gsi || vv.unlockedBootloader)) {
+            Button rescueBtn = new Button(this);
+            rescueBtn.setText("刷机救援台 · 异形屏 / 副屏 / 应急键盘");
+            rescueBtn.setAllCaps(false);
+            rescueBtn.setTextSize(13);
+            rescueBtn.setTextColor(Color.WHITE);
+            GradientDrawable rbg = new GradientDrawable();
+            rbg.setColor(0xFF7A5AA8);
+            rbg.setCornerRadius(dp(10));
+            rescueBtn.setBackground(rbg);
+            rescueBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, RescueActivity.class).putExtra("report", rescueReport())); }
+            });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+            rlp.topMargin = dp(8);
+            root.addView(rescueBtn, rlp);
+        }
+
         Button advBtn = new Button(this);
         advBtn.setText("高级工具（后台、存储、温控）");
         advBtn.setAllCaps(false);
@@ -232,6 +263,13 @@ public class MainActivity extends Activity {
             public void run() { showStorageDialog(); }
         }));
         advancedPanel.addView(row);
+
+        LinearLayout rescueRow = new LinearLayout(this);
+        rescueRow.setOrientation(LinearLayout.HORIZONTAL);
+        rescueRow.setPadding(0, dp(8), 0, 0);
+        rescueRow.addView(smallButton("刷机救援", rescueAction));
+        rescueRow.addView(smallButton("输入法", imeSettingsAction));
+        advancedPanel.addView(rescueRow);
 
         logView = new TextView(this);
         logView.setTextColor(0xFFAEBBCB);
@@ -1412,6 +1450,42 @@ public class MainActivity extends Activity {
         }
     };
 
+    private void openRescue() {
+        ui.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    Intent i = new Intent(MainActivity.this, RescueActivity.class);
+                    i.putExtra("report", rescueReport());
+                    startActivity(i);
+                } catch (Throwable t) {
+                    setSimpleResult("救援台启动失败：" + t.getClass().getSimpleName());
+                }
+            }
+        });
+    }
+
+    private String rescueReport() {
+        FormFactorProfile ff = formFactor();
+        VendorProfile v = vendor();
+        StringBuilder sb = new StringBuilder();
+        sb.append("— XSE 刷机 / 异形屏画像 —\n");
+        sb.append("机型: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+        sb.append("Android: ").append(Build.VERSION.RELEASE).append(" / API ").append(Build.VERSION.SDK_INT).append("\n");
+        sb.append("形态: ").append(ff.label).append("\n");
+        if (ff.detail != null && ff.detail.length() > 0) sb.append("形态细节: ").append(ff.detail).append("\n");
+        sb.append("屏幕: ").append(ff.widthDp).append("×").append(ff.heightDp)
+                .append("dp · smallest ").append(ff.smallestDp)
+                .append("dp · 显示 ").append(ff.displayCount).append(" 块\n");
+        sb.append("厂商画像: ").append(v.shortName()).append("\n");
+        if (v.detail != null && v.detail.length() > 0) sb.append("细节: ").append(v.detail).append("\n");
+        sb.append("策略: ").append(v.policyText()).append("\n");
+        sb.append("自定义 ROM: ").append(v.customRom ? "是" : "否")
+                .append(" · GSI: ").append(v.gsi ? "是" : "否")
+                .append(" · 已解锁 BL: ").append(v.unlockedBootloader ? "是" : "否").append("\n");
+        sb.append("提示: 缺失的铰链/副屏/卷轴 HAL 无法由普通应用补齐，救援台只做识别、设置入口、应急键盘和副屏面板。\n");
+        return sb.toString();
+    }
+
     private final Runnable compatAction = new Runnable() {
         @Override
         public void run() {
@@ -1476,13 +1550,15 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== XG SE Lite ==");
-            append("v2.4.1-lite · minSdk 19 · Android 4.4+");
+            append("v2.5.0-lite · minSdk 19 · Android 4.4+");
             append("后台治理：Android 6.0+ 且 root 时用 am set-inactive 冻结；无 root / 低版本只读或仅整理。");
             append("形态：手机 / 平板 / 手表 / TV / 电视盒子 / 车机 / 无触控设备");
             append("适配：小屏与圆屏排版、D-pad 焦点、无触控、低内存、无 Google 服务降级");
             append("厂商适配：ColorOS 潮汐/极光、ColorOS 16 繁星编译器、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点。");
             append("异形屏：折叠/卷轴/滑盖/双屏按 Configuration 重建布局，大屏加留白，不假设固定横竖。");
             append("刷机兼容：自定义 ROM/GSI/已解锁 BL 保留系统调度，不写 governor、不清页缓存、不盲写 /sys。");
+            append("刷机救援：屏幕/铰链/副屏/输入法画像 + 系统设置入口 + 可选应急键盘；缺失 HAL 不假装能补。");
+            append("刷机救援：救援台汇总屏幕/铰链/副屏/输入法状态，提供系统设置入口、副屏面板和可选应急键盘；缺失 HAL 不能由普通应用补齐。");
             append("低内存：Android Go / TV 盒子 / 手表跳过深扫描、fstrim、drop_caches，不常驻保活。");
             append("温控：用户可调 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先");
             append("调度：识别厂商高性能迹象时保持原策略；AOSP/老设备走 interactive / ondemand");
