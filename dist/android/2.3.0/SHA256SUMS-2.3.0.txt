@@ -1,0 +1,3 @@
+b73e2f09b163f1bca43428773b9db7abca3dcff638917736444c0eff43197e66  XSE-Full-2.3.0.apk
+7eb4e645397ed9eae43a6b20fb15b39e9eda8d35523c7626bdf6f648c95203ad  XSE-Lite-2.3.0.apk
+a58efac4312697de3daa524afec2a1ae5fb211ba1a515be43e9bc014d4b94132  XSE-Android-Source-2.3.0.zip

@@ -76,6 +76,8 @@ public class MainActivity extends Activity {
     private boolean lowRam = false;
     private boolean round = false;
     private String formFactor = "手机";
+    private VendorProfile vendorProfile;
+    private String vendorEvidenceCache;
 
     private static final int TEMP_MIN = 35;
     private static final int TEMP_MAX = 55;
@@ -262,7 +264,13 @@ public class MainActivity extends Activity {
         if (tv || noTouch) bigBtn.requestFocus();
         append("轻量版就绪 · " + formFactor + " · 手势/遥控均可操作。");
         runAsync(statusAction);
-        if (bgAuto) ui.postDelayed(bgAutoTick, 120000);
+        if (bgAuto) {
+            runAsync(new Runnable() {
+                @Override public void run() {
+                    if (!vendor().lowEnd) ui.postDelayed(bgAutoTick, 120000);
+                }
+            });
+        }
     }
 
     private int dp(int v) {
@@ -571,6 +579,11 @@ public class MainActivity extends Activity {
     }
 
     private void toggleKeepAlive() {
+        if (vendor().lowEnd) {
+            append("这台设备内存很小，常驻保活反而更占内存；XSE 没有启动保活服务，只用一键释放/清缓存即可。");
+            scanStorage();
+            return;
+        }
         boolean on = prefs.getBoolean("keep_alive", false);
         Intent svc = new Intent(this, XseKeepAliveService.class);
         if (on) {
@@ -588,6 +601,7 @@ public class MainActivity extends Activity {
     private void loadCommonPackages() {
         commonPackages.clear();
         if (Build.VERSION.SDK_INT < 21) return;
+        if (vendor().lowEnd) return;
         try {
             UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
             long end = System.currentTimeMillis();
@@ -626,6 +640,11 @@ public class MainActivity extends Activity {
         }
         bgBusy = true;
         try {
+            VendorProfile v = vendor();
+            if (autoFreeze && v.lowEnd) {
+                append("低内存设备：自动冻结扫描会持续占 CPU，已跳过；需要时请手动整理。");
+                return;
+            }
             boolean root = detectRoot();
             loadCommonPackages();
             updateBgDialog(root ? "正在扫描第三方后台…\n保护前台、音频、输入法、系统与厂商组件"
@@ -659,8 +678,12 @@ public class MainActivity extends Activity {
                 if (root) {
                     String[] kill = runRoot("am kill-all 2>&1");
                     append("后台回收：" + (kill[1].isEmpty() ? "完成" : kill[1]));
-                    String[] drop = runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
-                    append("页缓存：" + ("0".equals(drop[0]) ? "完成" : drop[1]));
+                    if (v.skipPageCacheDrop()) {
+                        append("页缓存：厂商调度/低内存设备跳过 drop_caches。");
+                    } else {
+                        String[] drop = runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
+                        append("页缓存：" + ("0".equals(drop[0]) ? "完成" : drop[1]));
+                    }
                 } else {
                     append("标准模式不执行 am kill-all；仅做只读扫描与本应用缓存清理。");
                 }
@@ -863,7 +886,11 @@ public class MainActivity extends Activity {
         append("自动冻结 → " + (bgAuto ? "开（每 2 分钟；XSE 进程存活期间）" : "关"));
         if (bgAuto) {
             ui.removeCallbacks(bgAutoTick);
-            ui.postDelayed(bgAutoTick, 120000);
+            if (vendor().lowEnd) {
+                append("低内存设备不适合每 2 分钟自动扫描，已只保留手动整理。");
+            } else {
+                ui.postDelayed(bgAutoTick, 120000);
+            }
             runAsync(new Runnable() {
                 @Override public void run() { doBackgroundScan(true, false); }
             });
@@ -1104,24 +1131,19 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private VendorProfile vendor() {
+        if (vendorProfile == null) {
+            vendorProfile = VendorProfile.detect(getApplicationContext());
+        }
+        return vendorProfile;
+    }
+
     private String detectVendorFamily() {
-        String s = (Build.MANUFACTURER + " " + Build.BRAND + " " + Build.MODEL).toLowerCase(Locale.US);
-        if (s.contains("redmagic") || s.contains("nubia")) return "红魔 / 努比亚";
-        if (s.contains("oneplus") || s.contains("oplus") || s.contains("oppo") || s.contains("realme")) return "OPPO 系（一加 / realme）";
-        if (s.contains("huawei") || s.contains("honor")) return "华为 / 荣耀";
-        if (s.contains("xiaomi") || s.contains("redmi") || s.contains("poco") || s.contains("blackshark")) return "小米 / Redmi / 黑鲨";
-        if (s.contains("vivo") || s.contains("iqoo")) return "vivo / iQOO";
-        if (s.contains("samsung")) return "三星";
-        if (s.contains("asus")) return "华硕 ROG";
-        if (s.contains("lenovo") || s.contains("motorola")) return "联想 / Moto";
-        if (s.contains("meizu")) return "魅族";
-        if (s.contains("google")) return "Google Pixel";
-        if (s.contains("sony")) return "索尼";
-        return "AOSP / 其他";
+        return vendor().family;
     }
 
     private boolean isVendorDevice() {
-        return !"AOSP / 其他".equals(detectVendorFamily());
+        return vendor().vendorTuned;
     }
 
     private String currentGovernors() {
@@ -1159,6 +1181,7 @@ public class MainActivity extends Activity {
     }
 
     private String vendorEvidence() {
+        if (vendorEvidenceCache != null) return vendorEvidenceCache;
         StringBuilder sb = new StringBuilder();
         String props = sh("getprop 2>/dev/null")[1];
         String[] keys = new String[]{
@@ -1193,7 +1216,8 @@ public class MainActivity extends Activity {
             if (sb.length() > 0) sb.append("; ");
             sb.append("governor=performance");
         }
-        return sb.toString();
+        vendorEvidenceCache = sb.toString();
+        return vendorEvidenceCache;
     }
 
     private String chooseGovernor() {
@@ -1263,6 +1287,7 @@ public class MainActivity extends Activity {
             boolean root = detectRoot();
             String family = detectVendorFamily();
             String evidence = vendorEvidence();
+            VendorProfile v = vendor();
 
             append("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
             append(Build.MANUFACTURER + " " + Build.MODEL);
@@ -1270,10 +1295,12 @@ public class MainActivity extends Activity {
                     + (noTouch ? " · 无触控" : ""));
             append("可用 " + mbText(avail) + " / " + mbText(mi.totalMem / 1024) + " · root " + (root ? "有" : "无"));
             append("调频 " + (gov.isEmpty() ? "不可读/厂商锁定" : gov));
-            append("厂商族 " + family + " · 调度迹象 " + (evidence.length() == 0 ? "未探测到" : evidence));
+            append("厂商族 " + family + " · " + v.detail);
+            append("调度迹象 " + (evidence.length() == 0 ? "未探测到当前高性能模式" : evidence));
+            append("适配 " + v.policyText());
             append("温控 " + thermalSummary());
-            append("策略 " + (evidence.length() > 0 || isVendorDevice()
-                    ? "保持原调度，不叠加厂商模式" : "保守 interactive / ondemand"));
+            append("策略 " + (v.preserveScheduler()
+                    ? "保留厂商调度，只做后台/缓存层" : "保守 interactive / ondemand"));
 
             final String head = simpleHeadline();
             ui.post(new Runnable() {
@@ -1290,6 +1317,7 @@ public class MainActivity extends Activity {
         public void run() {
             if (busy) return;
             setBusy(true);
+            VendorProfile v = vendor();
             try {
                 clearLog();
                 append("== 一键释放（轻量 / 兼容）==");
@@ -1312,13 +1340,16 @@ public class MainActivity extends Activity {
                 if (thermalCritical()) {
                     append("系统热保护已进入严重档：XSE 不执行任何写操作。");
                     restoreGovernors();
+                    setSimpleResult("温度太高，系统已经进入热保护。XSE 这次没有动手，先让设备降降温。");
                     return;
                 }
 
                 String family = detectVendorFamily();
                 String evidence = vendorEvidence();
                 boolean hot = thermalBlocked();
-                append("厂商族 " + family + " · 调度迹象 " + (evidence.length() == 0 ? "未探测到" : evidence));
+                append("厂商族 " + family + " · " + v.detail);
+                append("适配 " + v.policyText());
+                append("调度迹象 " + (evidence.length() == 0 ? "未探测到" : evidence));
                 if (hot) {
                     append("温度接近/超过上限：先撤掉 XSE 调频，只做后台回收。");
                     restoreGovernors();
@@ -1331,14 +1362,24 @@ public class MainActivity extends Activity {
                 if (hot) {
                     append("页缓存 / fstrim：温度偏高，跳过。");
                 } else {
-                    String[] drop = runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
-                    append("页缓存：" + ("0".equals(drop[0]) ? "完成" : drop[1]));
-                    String[] trim = runRoot("sm fstrim 2>&1 || fstrim /data 2>&1");
-                    append("fstrim：" + (trim[1].isEmpty() ? "完成" : trim[1]));
+                    if (v.skipPageCacheDrop()) {
+                        append("页缓存：厂商调度/低内存设备跳过 drop_caches，避免缓存重载卡顿。");
+                    } else {
+                        String[] drop = runRoot("sync; echo 3 > /proc/sys/vm/drop_caches");
+                        append("页缓存：" + ("0".equals(drop[0]) ? "完成" : drop[1]));
+                    }
+                    if (v.skipFstrim()) {
+                        append("fstrim：厂商已有存储优化 / 低内存设备跳过，避免拖慢 eMMC。");
+                    } else {
+                        String[] trim = runRoot("sm fstrim 2>&1 || fstrim /data 2>&1");
+                        append("fstrim：" + (trim[1].isEmpty() ? "完成" : trim[1]));
+                    }
                 }
 
-                if (evidence.length() > 0 || isVendorDevice() || hot) {
-                    append("调度：保持厂商/系统原策略，不写 governor，避免与 X 模式/破坏神叠加。");
+                if (v.preserveScheduler() || evidence.length() > 0 || hot) {
+                    append("调度：保持厂商/系统原策略，不写 governor；避免与厂商游戏/性能模式叠加。");
+                } else if (!v.allowGovernorWrite()) {
+                    append("调度：低内存/移植 ROM 上调频写入不可靠，跳过。");
                 } else {
                     String target = chooseGovernor();
                     if (target.length() == 0) {
@@ -1353,6 +1394,9 @@ public class MainActivity extends Activity {
                 append(String.format(Locale.US, "量化：%s → %s（%+dMB）",
                         mbText(before), mbText(after), (after - before) / 1024));
                 append("完成。重启恢复原状；超温时 XSE 自动撤掉调频。");
+                setSimpleResult("已整理后台：可用内存 " + mbText(before) + " → " + mbText(after)
+                        + "。" + (v.lowEnd ? " 低内存设备只做轻量整理。" : (v.skipPageCacheDrop()
+                        ? " 已按 " + v.shortName() + " 保留厂商调度。" : "")));
             } finally {
                 setBusy(false);
             }
@@ -1369,7 +1413,9 @@ public class MainActivity extends Activity {
                     + (lowRam ? " · 低内存" : ""));
             String family = detectVendorFamily();
             String evidence = vendorEvidence();
+            VendorProfile v = vendor();
             append("品牌族 " + family);
+            append("适配画像 " + v.detail + (v.lowEnd ? " · 低内存设备" : ""));
             append("系统 " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT
                     + " · " + Build.HARDWARE);
             append("governor " + (currentGovernors().length() == 0 ? "不可读" : currentGovernors()));
@@ -1377,10 +1423,23 @@ public class MainActivity extends Activity {
             append("温控 " + thermalSummary());
             append("");
             append("适配结论：");
+            append("· " + v.policyText() + "。");
+            if (v.colorOs) {
+                append("· ColorOS 15+ 的潮汐/极光负责缓存和调度，XSE 不写 governor、不丢页缓存。");
+            }
+            if (v.gameKernel) {
+                append("· 已识别一加/ColorOS 游戏内核族，风驰调度继续负责 CPU/GPU，XSE 只做框架层回收。");
+            }
+            if (v.crossPort) {
+                append("· 跨品牌 ColorOS 移植：先探测调频节点，不盲写 /sys。");
+            }
+            if (v.lowEnd) {
+                append("· 低内存原因 " + (v.lowEndReason.length() == 0 ? "设备能力较低" : v.lowEndReason)
+                        + "：跳过深扫描、fstrim、drop_caches。");
+            }
             if (watch) append("· 手表：小屏/圆屏排版，触控优先，无电池温度时降级为时间/热状态判断。");
             else if (tv) append("· TV / 盒子：D-pad 焦点、无触控可用；不依赖 Google 服务。");
             else if (noTouch) append("· 无触控设备：按钮可聚焦，遥控 OK 键执行。");
-            else if (lowRam) append("· 低内存设备：单 Activity、无动画、关闭硬件加速。");
             else append("· 手机/平板：轻量版通用布局。");
             append("· 厂商高性能模式没有统一公开 API；XSE 只读探测，不硬编码、不强行覆盖。");
             append("· HarmonyOS 3/4 按 Android 兼容；HarmonyOS 5 / NEXT 不兼容 APK。");
@@ -1393,13 +1452,15 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== XG SE Lite ==");
-            append("v2.2.0-lite · minSdk 19 · Android 4.4+");
+            append("v2.3.0-lite · minSdk 19 · Android 4.4+");
             append("后台治理：Android 6.0+ 且 root 时用 am set-inactive 冻结；无 root / 低版本只读或仅整理。");
             append("形态：手机 / 平板 / 手表 / TV / 电视盒子 / 车机 / 无触控设备");
             append("适配：小屏与圆屏排版、D-pad 焦点、无触控、低内存、无 Google 服务降级");
+            append("厂商适配：ColorOS 潮汐/极光、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点。");
+            append("低内存：Android Go / TV 盒子 / 手表跳过深扫描、fstrim、drop_caches，不常驻保活。");
             append("温控：用户可调 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先");
             append("调度：识别厂商高性能迹象时保持原策略；AOSP/老设备走 interactive / ondemand");
-            append("优化：am kill-all / drop_caches / fstrim；无 root 只读，不声明权限。");
+            append("优化：am kill-all + 自身缓存；drop_caches / fstrim 只在非厂商、非低端设备执行。");
             append("");
             append("PC 无线 ADB：adb pair IP:端口 → adb connect IP:端口");
         }
