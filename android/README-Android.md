@@ -1,4 +1,4 @@
-# XG SYSTEM ENGINE · Android 双版本 2.4.0
+# XG SYSTEM ENGINE · Android 双版本 2.4.1
 
 两个独立 APK，包名不同，可同时安装：
 
@@ -7,7 +7,18 @@
 | 标准版 Full | com.xg.xse | 24 (Android 7.0+) | 主流手机、折叠屏、平板、卷轴/滑盖设备 |
 | 轻量版 Lite | com.xg.xse.lite | 19 (Android 4.4+) | 老手机、低内存设备、手表、TV 盒子、车机、异形屏 |
 
-构建产物：`out/XSE-Full-2.4.0.apk`、`out/XSE-Lite-2.4.0.apk`，同一 release 密钥签名，可直接覆盖升级 2.3.0。
+构建产物：`out/XSE-Full-2.4.1.apk`、`out/XSE-Lite-2.4.1.apk`，同一 release 密钥签名，可直接覆盖升级 2.4.0。
+
+## 2.4.1：ColorOS 16 繁星编译器
+
+ColorOS 16 的繁星编译器是 OPPO 自研的 Java 到硬件跨级融合编译链，属于系统编译/ART 层。XSE 只识别，不覆盖：
+
+- 通过 `ro.build.version.oplusrom` 主版本 >=16 识别 `fanxingCompiler`。
+- 兼容页显示“ColorOS 繁星编译器”；状态页画像追加“繁星编译器”。
+- 不执行 `dexopt`、`pm compile`、ART 缓存清理或任何编译产物读写，不打断厂商编译链。
+- 继续不写 governor、不执行 `drop_caches` / `fstrim`；只做 `am kill-all` 和本应用缓存清理。
+
+这也是 2.4.0 的厂商适配延续：ColorOS 15+ 潮汐/极光、一加风驰、跨品牌 ColorOS、HyperOS / OriginOS / MagicOS 以及 Android Go / TV 盒子 / 手表的策略不变。
 
 ## 2.4.0：异形屏与刷机 ROM 适配
 
@@ -77,12 +88,12 @@ export XSE_KS_PASS='签名口令'
 
 签名证书 SHA-256：`9e58b539133ab7a9ea0db93311ccc743bc9e5bdbf46e51fba3077b6263884276`。
 
-## 包体（2.4.0）
+## 包体（2.4.1）
 
 | APK | 包名 | versionCode | minSdk | APK 大小 | classes.dex |
 |---|---|---:|---:|---:|---:|
-| XSE-Full-2.4.0.apk | com.xg.xse | 24 | 24 | 53,739 B | 83,724 B |
-| XSE-Lite-2.4.0.apk | com.xg.xse.lite | 7 | 19 | 49,643 B | 74,632 B |
+| XSE-Full-2.4.1.apk | com.xg.xse | 25 | 24 | 53,739 B | 84,216 B |
+| XSE-Lite-2.4.1.apk | com.xg.xse.lite | 8 | 19 | 49,643 B | 75,132 B |
 
 两版均无 native lib。`android/app` 为早期单版本，已被 `android/full`、`android/lite` 取代，保留作历史参考。
 

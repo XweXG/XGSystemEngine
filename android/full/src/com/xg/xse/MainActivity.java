@@ -1804,6 +1804,9 @@ public class MainActivity extends Activity {
             if (v.colorOs) {
                 append("· ColorOS 15+ 的潮汐/极光在缓存与调度层工作；XSE 不写 governor、不丢页缓存，只做框架层后台整理。");
             }
+            if (v.fanxingCompiler) {
+                append("· ColorOS 16 繁星编译器：保留 Java/底层融合编译链，不跑 dexopt、不清编译缓存、不读改编译产物。");
+            }
             if (v.gameKernel) {
                 append("· 已识别一加/ColorOS 游戏内核族：风驰调度继续负责 CPU/GPU，XSE 不覆盖它的频率和渲染策略。");
             }
@@ -1840,14 +1843,14 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== 关于 / 量化口径 ==");
-            append("标准版 v2.4.0 · minSdk 24（Android 7.0+）· targetSdk 33");
-            append("轻量版 XG SE Lite：v2.4.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
+            append("标准版 v2.4.1 · minSdk 24（Android 7.0+）· targetSdk 33");
+            append("轻量版 XG SE Lite：v2.4.1-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
             append("后台治理：root 下用 am set-inactive / standby-bucket 冻结，前台/音频/系统应用永不处理；无 root 只读。");
             append("冻结语义：系统 inactive，不是 SIGSTOP；用户再次启动应用时由系统恢复，不造成进程挂起。");
             append("内存口径：/proc/meminfo 的 MemAvailable（不可读时用 MemFree+Buffers+Cached）");
             append("进程口径：ps -A 行数（含表头）");
             append("调度策略：厂商高性能迹象存在时保持原调度；AOSP 只走 schedutil 保守档。");
-            append("厂商适配：ColorOS 潮汐/极光、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点；低内存设备跳过深清理。");
+            append("厂商适配：ColorOS 潮汐/极光、ColorOS 16 繁星编译器、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点；低内存设备跳过深清理。");
             append("异形屏：折叠/卷轴/滑盖/双屏按 Configuration 重建布局，大屏加留白，不写死横竖方向。");
             append("刷机兼容：自定义 ROM/GSI/已解锁 BL 保留系统调度，不写 governor、不清页缓存、不盲写 /sys。");
             append("温控：用户可调上限 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先。");

@@ -30,6 +30,7 @@ public final class VendorProfile {
     public final boolean vendorTuned;
     public final boolean colorOs;
     public final boolean tideEngine;
+    public final boolean fanxingCompiler;
     public final boolean gameKernel;
     public final boolean crossPort;
     public final boolean customRom;
@@ -42,8 +43,8 @@ public final class VendorProfile {
     public final String lowEndReason;
 
     private VendorProfile(String family, String detail, boolean vendorTuned,
-                          boolean colorOs, boolean tideEngine, boolean gameKernel,
-                          boolean crossPort, boolean customRom, boolean gsi,
+                          boolean colorOs, boolean tideEngine, boolean fanxingCompiler,
+                          boolean gameKernel, boolean crossPort, boolean customRom, boolean gsi,
                           boolean unlockedBootloader, boolean lowEnd, boolean watch, boolean tv,
                           long totalMemMb, String lowEndReason) {
         this.family = family;
@@ -51,6 +52,7 @@ public final class VendorProfile {
         this.vendorTuned = vendorTuned;
         this.colorOs = colorOs;
         this.tideEngine = tideEngine;
+        this.fanxingCompiler = fanxingCompiler;
         this.gameKernel = gameKernel;
         this.crossPort = crossPort;
         this.customRom = customRom;
@@ -84,6 +86,7 @@ public final class VendorProfile {
                 || brand.contains("oplus") || brand.contains("oneplus"));
         int colorMajor = majorNumber(oplusVersion);
         boolean tide = colorOs && colorMajor >= 15;
+        boolean fanxing = colorOs && colorMajor >= 16;
         boolean onePlus = brand.contains("oneplus");
         boolean gameKernel = onePlus && colorOs && colorMajor >= 15;
         String hardwareBrand = (props.get("ro.product.vendor.brand") + " "
@@ -131,6 +134,7 @@ public final class VendorProfile {
             String v = cleanVersion(oplusVersion);
             if (v.length() > 0) d.append(' ').append(v);
             if (tide) d.append(" · 潮汐/极光");
+            if (fanxing) d.append(" · 繁星编译器");
             if (gameKernel) d.append(" · 风驰游戏内核");
             if (crossPort) d.append(" · 跨品牌移植");
             detail = d.toString();
@@ -228,7 +232,7 @@ public final class VendorProfile {
                 || (totalMb > 0 && totalMb <= 1536) || watch
                 || (tv && totalMb > 0 && totalMb <= 2048);
 
-        return new VendorProfile(family, detail, vendorTuned, colorOs, tide,
+        return new VendorProfile(family, detail, vendorTuned, colorOs, tide, fanxing,
                 gameKernel, crossPort, customRom, gsi, unlocked, lowEnd, watch, tv,
                 totalMb, why.length() == 0 ? "" : why.toString());
     }
@@ -237,6 +241,7 @@ public final class VendorProfile {
     public String shortName() {
         if (customRom || gsi) return "自定义 ROM/GSI";
         if (unlockedBootloader) return "已解锁 BL";
+        if (fanxingCompiler) return "ColorOS 繁星编译器";
         if (gameKernel) return "ColorOS 风驰/游戏调度";
         if (colorOs && tideEngine) return "ColorOS 潮汐/极光";
         if (colorOs) return "ColorOS";
@@ -255,6 +260,9 @@ public final class VendorProfile {
         }
         if (unlockedBootloader) {
             return "已解锁 BL 适配：保留系统调度，不写 governor、不盲写 /sys";
+        }
+        if (fanxingCompiler) {
+            return "繁星编译器适配：保留厂商 Java/底层融合编译链，不跑 dexopt、不清编译缓存、不写 governor、不丢页缓存";
         }
         if (gameKernel) {
             return "风驰游戏内核适配：保留厂商 CPU/GPU/触控调度，只做框架层后台整理";

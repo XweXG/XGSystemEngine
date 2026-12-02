@@ -1436,6 +1436,9 @@ public class MainActivity extends Activity {
             if (v.colorOs) {
                 append("· ColorOS 15+ 的潮汐/极光负责缓存和调度，XSE 不写 governor、不丢页缓存。");
             }
+            if (v.fanxingCompiler) {
+                append("· ColorOS 16 繁星编译器：保留 Java/底层融合编译链，不跑 dexopt、不清编译缓存、不读改编译产物。");
+            }
             if (v.gameKernel) {
                 append("· 已识别一加/ColorOS 游戏内核族，风驰调度继续负责 CPU/GPU，XSE 只做框架层回收。");
             }
@@ -1473,11 +1476,11 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== XG SE Lite ==");
-            append("v2.4.0-lite · minSdk 19 · Android 4.4+");
+            append("v2.4.1-lite · minSdk 19 · Android 4.4+");
             append("后台治理：Android 6.0+ 且 root 时用 am set-inactive 冻结；无 root / 低版本只读或仅整理。");
             append("形态：手机 / 平板 / 手表 / TV / 电视盒子 / 车机 / 无触控设备");
             append("适配：小屏与圆屏排版、D-pad 焦点、无触控、低内存、无 Google 服务降级");
-            append("厂商适配：ColorOS 潮汐/极光、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点。");
+            append("厂商适配：ColorOS 潮汐/极光、ColorOS 16 繁星编译器、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点。");
             append("异形屏：折叠/卷轴/滑盖/双屏按 Configuration 重建布局，大屏加留白，不假设固定横竖。");
             append("刷机兼容：自定义 ROM/GSI/已解锁 BL 保留系统调度，不写 governor、不清页缓存、不盲写 /sys。");
             append("低内存：Android Go / TV 盒子 / 手表跳过深扫描、fstrim、drop_caches，不常驻保活。");

@@ -5,7 +5,7 @@
 <br/>
 
 ![Version](https://img.shields.io/badge/Windows-2.2.0-3EE08F?style=flat-square)
-![Android](https://img.shields.io/badge/Android-2.4.0-3DDC84?style=flat-square&logo=android)
+![Android](https://img.shields.io/badge/Android-2.4.1-3DDC84?style=flat-square&logo=android)
 ![Platforms](https://img.shields.io/badge/Win7%20%7C%208%20%7C%2010%20%7C%2011%20%7C%20Android%204.4%2B-0078D4?style=flat-square&logo=windows)
 ![Footprint](https://img.shields.io/badge/idle-0.061%25%20CPU%20%C2%B7%2012MB-111111?style=flat-square)
 ![Telemetry](https://img.shields.io/badge/telemetry-zero-3EE08F?style=flat-square)
@@ -29,7 +29,7 @@ XG SYSTEM ENGINE（简称 **XSE**）是一个面向 Windows 与 Android 的**轻
 
 > **把操作系统的调度器、内存管理、GPU 偏好和电源策略，按你的真实负载重新排布。**
 
-Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版分别约 **52.5KB / 48.5KB**，轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。2.2 把双端默认界面改成普通人能看懂的简洁首页：电脑端「一键加速 / 清理空间 / 保持常用软件」，手机端同样三张大卡片；原来的 8 个 Windows 标签页和 Android 后台、存储、温控等功能全部收进「高级工具」，功能没有删除。Android 2.3 进一步按厂商调度做适配：ColorOS 潮汐/极光、一加风驰游戏内核、跨品牌 ColorOS 移植、HyperOS / OriginOS / MagicOS 以及 Android Go / TV 盒子 / 手表，XSE 不再用一套策略硬盖，避免叠加后更卡。Android 2.4 继续补异形屏和刷机兼容：折叠屏展开/合起、卷轴屏伸展、LG Wing 旋转、双屏设备会按新 Configuration 重建布局；Lineage / GSI / 已解锁 Bootloader 等自定义系统不再盲写 `/sys`。
+Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版分别约 **52.5KB / 48.5KB**，轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。2.2 把双端默认界面改成普通人能看懂的简洁首页：电脑端「一键加速 / 清理空间 / 保持常用软件」，手机端同样三张大卡片；原来的 8 个 Windows 标签页和 Android 后台、存储、温控等功能全部收进「高级工具」，功能没有删除。Android 2.3 进一步按厂商调度做适配：ColorOS 潮汐/极光、一加风驰游戏内核、跨品牌 ColorOS 移植、HyperOS / OriginOS / MagicOS 以及 Android Go / TV 盒子 / 手表，XSE 不再用一套策略硬盖，避免叠加后更卡。Android 2.4 继续补异形屏和刷机兼容：折叠屏展开/合起、卷轴屏伸展、LG Wing 旋转、双屏设备会按新 Configuration 重建布局；Lineage / GSI / 已解锁 Bootloader 等自定义系统不再盲写 `/sys`。Android 2.4.1 再补 ColorOS 16 繁星编译器识别：只识别、不执行 dexopt / 不清 ART 编译缓存、不打断 Java 到硬件的融合编译链。
 
 ---
 
@@ -41,8 +41,9 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 - **老设备优先**：没有大小核的老 CPU 自动走“让路”分支；8GB 及以下设备可开低内存模式；Android 轻量版专门为 4.4+ 老机、手表、TV、盒子和车机做了单 Activity、无动画、无库裁剪。
 - **厂商调度不打架**：ColorOS 15+ 潮汐/极光、一加风驰游戏内核、HyperOS / OriginOS / MagicOS、红魔“破坏神”、华为 / 荣耀性能模式等，XSE 只做只读识别；识别到厂商已接管调度就保持原策略，只做框架层内存补充，避免叠加后反而降频。非 OPPO 硬件刷 ColorOS 的移植机不盲写 `/sys`，低内存 TV 盒子 / 手表跳过深清理。
 - **异形屏不写死**：折叠屏展开/合起、卷轴屏伸展、LG Wing 旋转、双屏设备按新 Configuration 重建布局；大屏加留白，普通手机横竖切换不盲目重建。自定义 ROM / GSI / 已解锁 BL 只保留系统调度，不盲写 `/sys`。
+- **繁星编译器不抢编译**：ColorOS 16+ 识别繁星编译器，保留 Java→硬件融合编译链；不跑 dexopt、不清 ART 编译缓存、不写 governor、不丢页缓存。
 - **温控优先**：温度上限用户可自定义 35–55°C，但系统热保护永远优先；接近上限先撤掉 XSE 加成，严重热状态直接不写。
-- **零遥测；权限最小化**：Windows 侧没有联网模块；Android 2.4 仅申请 `FOREGROUND_SERVICE`、`POST_NOTIFICATIONS`、`PACKAGE_USAGE_STATS` 三项权限，不申请全盘存储、无障碍或设备管理员。
+- **零遥测；权限最小化**：Windows 侧没有联网模块；Android 2.4.1 仅申请 `FOREGROUND_SERVICE`、`POST_NOTIFICATIONS`、`PACKAGE_USAGE_STATS` 三项权限，不申请全盘存储、无障碍或设备管理员。
 - **可验证**：每个数字都有实测口径，源码、构建脚本、安装包校验和一起发布。
 
 ---
@@ -61,7 +62,7 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 ## 下载
 
-> GitHub Releases 是主发布；飞书与蓝奏云是镜像。Windows 仍为 2.2.0；Android 2.4.0 为独立标签 [`v2.4.0-android`](https://github.com/XweXG/XGSystemEngine/releases/tag/v2.4.0-android)，避免把 Windows 2.2.0 误当成 2.4。校验和见 [`dist/release-2.2.0/SHA256SUMS-2.2.0.txt`](dist/release-2.2.0/SHA256SUMS-2.2.0.txt)。
+> GitHub Releases 是主发布；飞书与蓝奏云是镜像。Windows 仍为 2.2.0；Android 2.4.1 为独立标签 [`v2.4.1-android`](https://github.com/XweXG/XGSystemEngine/releases/tag/v2.4.1-android)，避免把 Windows 2.2.0 误当成 2.4。校验和见 [`dist/release-2.2.0/SHA256SUMS-2.2.0.txt`](dist/release-2.2.0/SHA256SUMS-2.2.0.txt)。
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
@@ -69,10 +70,10 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 | Windows 7 / 8.x x64 | [`XSE-Setup-2.2.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Setup-2.2.0-Win7-8.exe) | **3.0 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
 | Windows 10 / 11 便携 | [`XSE-Portable-2.2.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Portable-2.2.0-Win10-11.zip) | **71.2 MB** | 不想安装、放 U 盘即用 |
 | Windows 7 / 8 便携 | [`XSE-Portable-2.2.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Portable-2.2.0-Win7-8.zip) | **2.3 MB** | 老系统绿色版 |
-| Android 标准版 2.4.0 | [`XSE-Full-2.4.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.0-android/XSE-Full-2.4.0.apk) | **52.5 KB** | Android 7.0+ 手机 / 折叠屏 / 平板 / 卷轴屏，异形屏 + 刷机兼容 |
-| Android 轻量版 2.4.0 | [`XSE-Lite-2.4.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.0-android/XSE-Lite-2.4.0.apk) | **48.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 / 异形屏 |
+| Android 标准版 2.4.1 | [`XSE-Full-2.4.1.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.1-android/XSE-Full-2.4.1.apk) | **52.5 KB** | Android 7.0+ 手机 / 折叠屏 / 平板 / 卷轴屏，异形屏 + 刷机 + 繁星编译器兼容 |
+| Android 轻量版 2.4.1 | [`XSE-Lite-2.4.1.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.1-android/XSE-Lite-2.4.1.apk) | **48.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 / 异形屏 |
 
-Android 2.4.0 源码包：[`XSE-Android-Source-2.4.0.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.0-android/XSE-Android-Source-2.4.0.zip)。Android 2.4.0 校验和：[`SHA256SUMS-2.4.0.txt`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.0-android/SHA256SUMS-2.4.0.txt)。
+Android 2.4.1 源码包：[`XSE-Android-Source-2.4.1.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.1-android/XSE-Android-Source-2.4.1.zip)。Android 2.4.1 校验和：[`SHA256SUMS-2.4.1.txt`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.4.1-android/SHA256SUMS-2.4.1.txt)。
 
 ### 蓝奏云镜像
 
