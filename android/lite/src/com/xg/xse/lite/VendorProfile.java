@@ -32,6 +32,9 @@ public final class VendorProfile {
     public final boolean tideEngine;
     public final boolean gameKernel;
     public final boolean crossPort;
+    public final boolean customRom;
+    public final boolean gsi;
+    public final boolean unlockedBootloader;
     public final boolean lowEnd;
     public final boolean watch;
     public final boolean tv;
@@ -40,7 +43,8 @@ public final class VendorProfile {
 
     private VendorProfile(String family, String detail, boolean vendorTuned,
                           boolean colorOs, boolean tideEngine, boolean gameKernel,
-                          boolean crossPort, boolean lowEnd, boolean watch, boolean tv,
+                          boolean crossPort, boolean customRom, boolean gsi,
+                          boolean unlockedBootloader, boolean lowEnd, boolean watch, boolean tv,
                           long totalMemMb, String lowEndReason) {
         this.family = family;
         this.detail = detail;
@@ -49,6 +53,9 @@ public final class VendorProfile {
         this.tideEngine = tideEngine;
         this.gameKernel = gameKernel;
         this.crossPort = crossPort;
+        this.customRom = customRom;
+        this.gsi = gsi;
+        this.unlockedBootloader = unlockedBootloader;
         this.lowEnd = lowEnd;
         this.watch = watch;
         this.tv = tv;
@@ -89,6 +96,31 @@ public final class VendorProfile {
                 || hardwareBrand.contains("samsung") || hardwareBrand.contains("motorola")
                 || hardwareBrand.contains("lenovo") || hardwareBrand.contains("nothing");
         boolean crossPort = oplusFamily && (!oplusBrand || foreignHardware);
+
+        String romId = (props.get("ro.build.display.id") + " "
+                + props.get("ro.modversion") + " "
+                + props.get("ro.build.version.incremental") + " "
+                + props.get("ro.build.fingerprint") + " "
+                + props.get("ro.build.description")).toLowerCase(Locale.US);
+        String buildTags = (props.get("ro.build.tags") + " "
+                + props.get("ro.build.type")).toLowerCase(Locale.US);
+        boolean romProp = hasAny(props, "ro.modversion", "ro.lineage.version",
+                "ro.crdroid.version", "ro.evolution.version", "ro.havoc.version",
+                "ro.aicp.version");
+        boolean romNamed = containsAny(romId, "lineage", "crdroid", "evolution",
+                "arrow", "dotos", "pixel experience", "pixel_experience",
+                "havoc", "aicp", "phh", "gsi", "treble");
+        boolean testKeys = buildTags.contains("test-keys") && buildTags.contains("userdebug");
+        boolean customRom = romProp || romNamed || testKeys;
+        String productId = (props.get("ro.build.product") + " "
+                + props.get("ro.product.name") + " "
+                + props.get("ro.build.fingerprint")).toLowerCase(Locale.US);
+        boolean gsi = containsAny(productId, "gsi", "treble", "phh")
+                || productId.contains("generic/");
+        String verified = props.get("ro.boot.verifiedbootstate").toLowerCase(Locale.US);
+        boolean unlocked = "orange".equals(verified) || "yellow".equals(verified)
+                || "0".equals(props.get("ro.boot.flash.locked"))
+                || "unlocked".equals(props.get("ro.boot.vbmeta.device_state").toLowerCase(Locale.US));
 
         String family;
         String detail;
@@ -148,6 +180,12 @@ public final class VendorProfile {
             detail = "原生 Android";
         }
 
+        if (customRom || gsi) {
+            detail = detail + " · 自定义 ROM/GSI";
+        } else if (unlocked) {
+            detail = detail + " · 已解锁 BL";
+        }
+
         boolean vendorTuned = family.indexOf("AOSP") < 0;
 
         ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
@@ -191,12 +229,14 @@ public final class VendorProfile {
                 || (tv && totalMb > 0 && totalMb <= 2048);
 
         return new VendorProfile(family, detail, vendorTuned, colorOs, tide,
-                gameKernel, crossPort, lowEnd, watch, tv, totalMb,
-                why.length() == 0 ? "" : why.toString());
+                gameKernel, crossPort, customRom, gsi, unlocked, lowEnd, watch, tv,
+                totalMb, why.length() == 0 ? "" : why.toString());
     }
 
     /** 用于结果文案的短名称。 */
     public String shortName() {
+        if (customRom || gsi) return "自定义 ROM/GSI";
+        if (unlockedBootloader) return "已解锁 BL";
         if (gameKernel) return "ColorOS 风驰/游戏调度";
         if (colorOs && tideEngine) return "ColorOS 潮汐/极光";
         if (colorOs) return "ColorOS";
@@ -209,6 +249,12 @@ public final class VendorProfile {
     public String policyText() {
         if (lowEnd) {
             return "低内存适配：只做轻量清理，不跑深扫描、不常驻保活、不清空系统页缓存";
+        }
+        if (customRom || gsi) {
+            return "自定义 ROM/GSI 适配：保留系统调度，不写 governor、不清页缓存、不盲写 /sys";
+        }
+        if (unlockedBootloader) {
+            return "已解锁 BL 适配：保留系统调度，不写 governor、不盲写 /sys";
         }
         if (gameKernel) {
             return "风驰游戏内核适配：保留厂商 CPU/GPU/触控调度，只做框架层后台整理";
@@ -226,17 +272,17 @@ public final class VendorProfile {
 
     /** 厂商已经接管调度时，XSE 不再写 governor。 */
     public boolean preserveScheduler() {
-        return vendorTuned || gameKernel;
+        return vendorTuned || gameKernel || customRom || gsi || unlockedBootloader;
     }
 
     /** vendor 调度/低内存设备上，drop_caches 会让缓存重新加载，反而卡顿。 */
     public boolean skipPageCacheDrop() {
-        return vendorTuned || gameKernel || lowEnd;
+        return vendorTuned || gameKernel || customRom || gsi || unlockedBootloader || lowEnd;
     }
 
     /** 弱 CPU / 厂商已有存储优化时，不在普通按钮里跑 fstrim。 */
     public boolean skipFstrim() {
-        return vendorTuned || colorOs || lowEnd;
+        return vendorTuned || colorOs || customRom || gsi || unlockedBootloader || lowEnd;
     }
 
     /** 只有原生 Android 的非低端设备，才尝试保守 governor。 */
@@ -247,6 +293,13 @@ public final class VendorProfile {
     /** 低内存设备不启动常驻保活服务，避免反而占内存。 */
     public boolean allowKeepAliveService() {
         return !lowEnd;
+    }
+
+    private static boolean containsAny(String s, String... keys) {
+        for (String key : keys) {
+            if (s.contains(key)) return true;
+        }
+        return false;
     }
 
     private static boolean hasAny(Map<String, String> props, String... keys) {

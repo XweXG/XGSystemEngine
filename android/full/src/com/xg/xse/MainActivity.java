@@ -7,6 +7,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -80,6 +81,7 @@ public class MainActivity extends Activity {
     private volatile boolean busy = false;
     private VendorProfile vendorProfile;
     private String vendorEvidenceCache;
+    private FormFactorProfile formFactorProfile;
 
     private static final int TEMP_MIN = 35;
     private static final int TEMP_MAX = 55;
@@ -103,21 +105,22 @@ public class MainActivity extends Activity {
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         }
 
+        FormFactorProfile ff = formFactor();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        int pad = dp(16);
-        root.setPadding(pad, dp(18), pad, dp(12));
+        int pad = dp(ff.contentPaddingDp());
+        root.setPadding(pad, dp(ff.large ? 24 : 18), pad, dp(12));
 
         TextView title = new TextView(this);
         title.setText("XG 手机助手");
         title.setTextColor(TEXT);
-        title.setTextSize(24);
+        title.setTextSize(ff.titleSizeSp());
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("让手机更轻快 · 不用懂参数");
+        sub.setText("让手机更轻快 · 不用懂参数 · " + ff.label);
         sub.setTextColor(MUTED);
         sub.setTextSize(12);
         sub.setPadding(0, dp(4), 0, dp(12));
@@ -895,6 +898,13 @@ public class MainActivity extends Activity {
         return vendorProfile;
     }
 
+    private FormFactorProfile formFactor() {
+        if (formFactorProfile == null) {
+            formFactorProfile = FormFactorProfile.detect(getApplicationContext());
+        }
+        return formFactorProfile;
+    }
+
     private String detectVendorFamily() {
         return vendor().family;
     }
@@ -1417,6 +1427,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        FormFactorProfile now = FormFactorProfile.detect(getApplicationContext());
+        if (formFactorProfile == null || formFactorProfile.layoutChanged(now)) {
+            formFactorProfile = now;
+            recreate();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         ui.removeCallbacks(bgAutoTick);
         super.onDestroy();
@@ -1556,6 +1576,7 @@ public class MainActivity extends Activity {
             String family = detectVendorFamily();
             String evidence = vendorEvidence();
             VendorProfile v = vendor();
+            append("形态 " + formFactor().label + " · " + formFactor().detail);
             append("厂商族 " + family + " · " + v.detail);
             append("调度迹象 " + (evidence.length() == 0 ? "未探测到当前高性能模式" : evidence));
             append("适配 " + v.policyText());
@@ -1597,6 +1618,7 @@ public class MainActivity extends Activity {
                 String family = detectVendorFamily();
                 String evidence = vendorEvidence();
                 VendorProfile v = vendor();
+                append("形态 " + formFactor().label + " · " + formFactor().detail);
                 append("厂商族 " + family + " · " + v.detail);
                 append("当前调度迹象 " + (evidence.length() == 0 ? "未探测到" : evidence));
                 append("适配 " + v.policyText());
@@ -1788,9 +1810,21 @@ public class MainActivity extends Activity {
             if (v.crossPort) {
                 append("· 识别为跨品牌 ColorOS 移植：调频节点可能不标准，XSE 先探测再决定，不盲写 /sys。");
             }
+            if (v.customRom || v.gsi) {
+                append("· 自定义 ROM/GSI：保留系统自带调度，不写 governor、不清页缓存；刷机后 HAL/节点不标准时不盲写 /sys。");
+            }
+            if (v.unlockedBootloader) {
+                append("· 已解锁 Bootloader：按自定义系统对待，保留系统调度，不做未验证的底层写入。");
+            }
             if (v.lowEnd) {
                 append("· 低内存原因：" + (v.lowEndReason.length() == 0 ? "设备能力较低" : v.lowEndReason)
                         + "；跳过深扫描、fstrim、drop_caches，避免弱 CPU 被拖慢。");
+            }
+            FormFactorProfile ff = formFactor();
+            if (ff.unusual) {
+                append("· " + ff.label + "：折叠/卷轴/滑盖/双屏切换时按新 Configuration 重建布局，不写死横竖方向；大屏自动加留白。");
+            } else if (ff.large) {
+                append("· 大屏 / 平板：卡片不再横跨整块屏幕，自动增加左右留白。");
             }
             if (evidence.length() > 0) {
                 append("· 当前探测到厂商高性能调度，XSE 保持原策略，只做内存补充。");
@@ -1806,14 +1840,16 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== 关于 / 量化口径 ==");
-            append("标准版 v2.3.0 · minSdk 24（Android 7.0+）· targetSdk 33");
-            append("轻量版 XG SE Lite：v2.3.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
+            append("标准版 v2.4.0 · minSdk 24（Android 7.0+）· targetSdk 33");
+            append("轻量版 XG SE Lite：v2.4.0-lite · minSdk 19（Android 4.4+）· 手表 / TV / 盒子 / 车机");
             append("后台治理：root 下用 am set-inactive / standby-bucket 冻结，前台/音频/系统应用永不处理；无 root 只读。");
             append("冻结语义：系统 inactive，不是 SIGSTOP；用户再次启动应用时由系统恢复，不造成进程挂起。");
             append("内存口径：/proc/meminfo 的 MemAvailable（不可读时用 MemFree+Buffers+Cached）");
             append("进程口径：ps -A 行数（含表头）");
             append("调度策略：厂商高性能迹象存在时保持原调度；AOSP 只走 schedutil 保守档。");
             append("厂商适配：ColorOS 潮汐/极光、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点；低内存设备跳过深清理。");
+            append("异形屏：折叠/卷轴/滑盖/双屏按 Configuration 重建布局，大屏加留白，不写死横竖方向。");
+            append("刷机兼容：自定义 ROM/GSI/已解锁 BL 保留系统调度，不写 governor、不清页缓存、不盲写 /sys。");
             append("温控：用户可调上限 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先。");
             append("优化项：纯 AOSP 非低端设备才尝试保守 governor；厂商/低端设备只做 am kill-all 与自身缓存，不跑 fstrim/drop_caches。");
             append("没有 root 时本应用不会尝试提权或注入；只申请通知、前台服务和“使用情况访问”三项可见权限，均可在系统设置里关闭。");

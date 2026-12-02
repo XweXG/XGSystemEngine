@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
     private String formFactor = "手机";
     private VendorProfile vendorProfile;
     private String vendorEvidenceCache;
+    private FormFactorProfile formFactorProfile;
 
     private static final int TEMP_MIN = 35;
     private static final int TEMP_MAX = 55;
@@ -97,35 +98,26 @@ public class MainActivity extends Activity {
         Set<String> savedFrozen = prefs.getStringSet("bg_frozen", null);
         if (savedFrozen != null) bgFrozen.addAll(savedFrozen);
 
-        Configuration cfg = getResources().getConfiguration();
-        int smallest = cfg.smallestScreenWidthDp;
-        int uiMode = cfg.uiMode & Configuration.UI_MODE_TYPE_MASK;
+        FormFactorProfile ff = formFactor();
+        watch = ff.watch;
+        tv = ff.tv;
+        round = ff.round;
+        formFactor = ff.label;
         PackageManager pm = getPackageManager();
         noTouch = !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
-        watch = uiMode == Configuration.UI_MODE_TYPE_WATCH || smallest < 300;
-        tv = uiMode == Configuration.UI_MODE_TYPE_TELEVISION || (noTouch && smallest >= 600);
-        if (uiMode == Configuration.UI_MODE_TYPE_CAR) formFactor = "车机";
-        else if (watch) formFactor = "手表";
-        else if (tv) formFactor = "TV / 盒子";
-        else if (noTouch) formFactor = "无触控设备";
-        else if (smallest >= 600) formFactor = "平板";
-        else formFactor = "手机";
-        if (Build.VERSION.SDK_INT >= 23) {
-            round = cfg.isScreenRound();
-        }
         ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         try { lowRam = am.isLowRamDevice(); } catch (Throwable ignored) { }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        int pad = dp(watch ? 10 : tv ? 24 : 16);
-        root.setPadding(pad, dp(watch ? 10 : tv ? 20 : 16), pad, dp(10));
+        int pad = dp(ff.contentPaddingDp());
+        root.setPadding(pad, dp(watch ? 10 : tv ? 20 : ff.large ? 24 : 16), pad, dp(10));
 
         TextView title = new TextView(this);
         title.setText("XG 轻量助手");
         title.setTextColor(TEXT);
-        title.setTextSize(watch ? 16 : tv ? 25 : 22);
+        title.setTextSize(watch ? 16 : tv ? 25 : ff.large ? 27 : ff.wide ? 24 : 22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(watch || tv ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         root.addView(title);
@@ -955,6 +947,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        FormFactorProfile now = FormFactorProfile.detect(getApplicationContext());
+        if (formFactorProfile == null || formFactorProfile.layoutChanged(now)) {
+            formFactorProfile = now;
+            recreate();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         ui.removeCallbacks(bgAutoTick);
         super.onDestroy();
@@ -1138,6 +1140,13 @@ public class MainActivity extends Activity {
         return vendorProfile;
     }
 
+    private FormFactorProfile formFactor() {
+        if (formFactorProfile == null) {
+            formFactorProfile = FormFactorProfile.detect(getApplicationContext());
+        }
+        return formFactorProfile;
+    }
+
     private String detectVendorFamily() {
         return vendor().family;
     }
@@ -1291,8 +1300,8 @@ public class MainActivity extends Activity {
 
             append("Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
             append(Build.MANUFACTURER + " " + Build.MODEL);
-            append("形态 " + formFactor + (lowRam ? " · 低内存" : "") + (round ? " · 圆屏" : "")
-                    + (noTouch ? " · 无触控" : ""));
+            append("形态 " + formFactor + " · " + formFactor().detail
+                    + (lowRam ? " · 低内存" : "") + (noTouch ? " · 无触控" : ""));
             append("可用 " + mbText(avail) + " / " + mbText(mi.totalMem / 1024) + " · root " + (root ? "有" : "无"));
             append("调频 " + (gov.isEmpty() ? "不可读/厂商锁定" : gov));
             append("厂商族 " + family + " · " + v.detail);
@@ -1408,7 +1417,7 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== 形态 / 厂商兼容检测（只读）==");
-            append("形态 " + formFactor + (watch && round ? " · 圆屏" : "")
+            append("形态 " + formFactor + " · " + formFactor().detail
                     + (noTouch ? " · 无触控 / 遥控优先" : " · 触控可用")
                     + (lowRam ? " · 低内存" : ""));
             String family = detectVendorFamily();
@@ -1433,9 +1442,21 @@ public class MainActivity extends Activity {
             if (v.crossPort) {
                 append("· 跨品牌 ColorOS 移植：先探测调频节点，不盲写 /sys。");
             }
+            if (v.customRom || v.gsi) {
+                append("· 自定义 ROM/GSI：保留系统调度，不写 governor、不清页缓存；刷机后的 HAL/节点不标准时不盲写 /sys。");
+            }
+            if (v.unlockedBootloader) {
+                append("· 已解锁 BL：按自定义系统对待，不做未验证的底层写入。");
+            }
             if (v.lowEnd) {
                 append("· 低内存原因 " + (v.lowEndReason.length() == 0 ? "设备能力较低" : v.lowEndReason)
                         + "：跳过深扫描、fstrim、drop_caches。");
+            }
+            FormFactorProfile ff = formFactor();
+            if (ff.unusual) {
+                append("· " + ff.label + "：折叠/卷轴/滑盖/双屏切换时重建布局，不假设固定横竖；双屏/铰链设备保留系统窗口策略。");
+            } else if (ff.large) {
+                append("· 大屏 / 平板：增加左右留白，按钮保持可点，不把卡片拉成一条。");
             }
             if (watch) append("· 手表：小屏/圆屏排版，触控优先，无电池温度时降级为时间/热状态判断。");
             else if (tv) append("· TV / 盒子：D-pad 焦点、无触控可用；不依赖 Google 服务。");
@@ -1452,11 +1473,13 @@ public class MainActivity extends Activity {
         public void run() {
             clearLog();
             append("== XG SE Lite ==");
-            append("v2.3.0-lite · minSdk 19 · Android 4.4+");
+            append("v2.4.0-lite · minSdk 19 · Android 4.4+");
             append("后台治理：Android 6.0+ 且 root 时用 am set-inactive 冻结；无 root / 低版本只读或仅整理。");
             append("形态：手机 / 平板 / 手表 / TV / 电视盒子 / 车机 / 无触控设备");
             append("适配：小屏与圆屏排版、D-pad 焦点、无触控、低内存、无 Google 服务降级");
             append("厂商适配：ColorOS 潮汐/极光、一加风驰游戏内核、HyperOS/OriginOS/MagicOS 等保留厂商调度；跨品牌 ColorOS 先探测节点。");
+            append("异形屏：折叠/卷轴/滑盖/双屏按 Configuration 重建布局，大屏加留白，不假设固定横竖。");
+            append("刷机兼容：自定义 ROM/GSI/已解锁 BL 保留系统调度，不写 governor、不清页缓存、不盲写 /sys。");
             append("低内存：Android Go / TV 盒子 / 手表跳过深扫描、fstrim、drop_caches，不常驻保活。");
             append("温控：用户可调 " + TEMP_MIN + "–" + TEMP_MAX + "°C，系统热保护优先");
             append("调度：识别厂商高性能迹象时保持原策略；AOSP/老设备走 interactive / ondemand");
