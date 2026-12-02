@@ -71,7 +71,7 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 | Android 标准版 2.3.0 | [`XSE-Full-2.3.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.3.0-android/XSE-Full-2.3.0.apk) | **48.5 KB** | Android 7.0+ 手机 / 平板，厂商调度适配 + 简洁首页 |
 | Android 轻量版 2.3.0 | [`XSE-Lite-2.3.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.3.0-android/XSE-Lite-2.3.0.apk) | **44.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机，低内存轻量策略 |
 
-Android 2.3.0 源码包：[`XSE-Android-Source-2.3.0.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.3.0-android/XSE-Android-Source-2.3.0.zip)。
+Android 2.3.0 源码包：[`XSE-Android-Source-2.3.0.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.3.0-android/XSE-Android-Source-2.3.0.zip)。Android 2.3.0 校验和：[`SHA256SUMS-2.3.0.txt`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.3.0-android/SHA256SUMS-2.3.0.txt)。
 
 ### 蓝奏云镜像
 
