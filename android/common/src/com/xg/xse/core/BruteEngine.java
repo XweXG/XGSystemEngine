@@ -502,7 +502,7 @@ public final class BruteEngine {
             String line;
             while ((line = br.readLine()) != null) {
                 sb.append(line).append('\n');
-                if (sb.length() > 8192) break;
+                if (sb.length() > 262144) break;
             }
             p.waitFor();
             return sb.toString();
