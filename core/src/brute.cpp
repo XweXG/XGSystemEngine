@@ -714,7 +714,8 @@ bool bruteFreqRestore(std::vector<BruteStep>& steps, std::string& summary) {
 
     summary = "频率还原：" + std::to_string(restored) + " 项成功 / " + std::to_string(failed) + " 项失败";
     if (!bruteFreqActive() && snap.empty()) summary = "没有开启记录，无需还原";
-    DeleteFileW(toWide(freqSnapshotPath()).c_str());
+    // 还原不完整时保留快照，下一次关闭还能重试；全部成功才删
+    if (failed == 0) DeleteFileW(toWide(freqSnapshotPath()).c_str());
     return failed == 0;
 }
 

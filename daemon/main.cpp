@@ -582,6 +582,15 @@ int main(int argc, char** argv) {
             xse::BruteReport br = xse::applyBruteRound(bruteCfg.mode, false, bruteCfg.requireGame);
             std::cout << "[brute] " << br.summary << " · 游戏 " << br.gameCount
                       << " 个 · 失败 " << br.failed << " 项\n";
+        } else if (xse::bruteFreqActive()) {
+            // 配置被手工改回关闭或上次异常退出：把遗留的锁频与挂起恢复，不带病常驻
+            std::vector<xse::BruteStep> steps;
+            std::string fsum;
+            xse::bruteFreqRestore(steps, fsum);
+            int resumed = 0;
+            xse::bruteResumeAll(resumed);
+            std::cout << "[brute] 配置已关闭，清理遗留状态：" << fsum
+                      << " · 唤醒 " << resumed << " 个进程\n";
         }
 
         if (!statusFile.empty()) {
@@ -601,7 +610,7 @@ int main(int argc, char** argv) {
         // 预算保护：若自身 CPU 超过 1%，本轮加长休眠
         int sleepSec = intervalSec;
         if (percentOfBudget(self.cpuPercent) > 1.0) sleepSec = intervalSec * 2;
-        if (bruteOn && bruteCfg.interval > sleepSec) sleepSec = bruteCfg.interval;
+        if (bruteOn) sleepSec = bruteCfg.interval > 0 ? bruteCfg.interval : 30;   // 暴力模式固定按 30 秒节拍扫表
         for (int i = 0; i < sleepSec; ++i) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
         }

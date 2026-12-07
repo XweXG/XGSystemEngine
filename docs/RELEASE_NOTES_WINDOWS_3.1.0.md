@@ -34,8 +34,8 @@
 
 | 文件 | 适用 | 大小 |
 | --- | --- | --- |
-| `XSE-Setup-3.1.0-Win10-11.exe` | Win10/11 x64，自带 .NET 8 | 3,412,546 B |
-| `XSE-Setup-3.1.0-Win7-8.exe` | Win7 SP1/8 x64，需 .NET 4.8 | 3,242,168 B |
+| `XSE-Setup-3.1.0-Win10-11.exe` | Win10/11 x64，自带 .NET 8 | 3,412,504 B |
+| `XSE-Setup-3.1.0-Win7-8.exe` | Win7 SP1/8 x64，需 .NET 4.8 | 3,241,694 B |
 
 校验值见 `dist/SHA256SUMS-Windows-3.1.0.txt`。
 
