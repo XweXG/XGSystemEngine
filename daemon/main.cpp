@@ -312,6 +312,7 @@ int main(int argc, char** argv) {
     bool powerAuto = false;
     int trimMemPercent = 0;
     int sampleMs = 400;
+    bool bruteCleanupDone = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -582,8 +583,9 @@ int main(int argc, char** argv) {
             xse::BruteReport br = xse::applyBruteRound(bruteCfg.mode, false, bruteCfg.requireGame);
             std::cout << "[brute] " << br.summary << " · 游戏 " << br.gameCount
                       << " 个 · 失败 " << br.failed << " 项\n";
-        } else if (xse::bruteFreqActive()) {
-            // 配置被手工改回关闭或上次异常退出：把遗留的锁频与挂起恢复，不带病常驻
+        } else if (!bruteCleanupDone && xse::bruteFreqActive()) {
+            // 配置被手工改回关闭或上次异常退出：把遗留的锁频与挂起恢复一次，不带病常驻
+            bruteCleanupDone = true;
             std::vector<xse::BruteStep> steps;
             std::string fsum;
             xse::bruteFreqRestore(steps, fsum);
