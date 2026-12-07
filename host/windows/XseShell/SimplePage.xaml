@@ -145,11 +145,15 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="SimpleStatus" Text="普通模式：只保留你能看懂的三件事。"
                            Foreground="#687486" FontSize="10" VerticalAlignment="Center"
                            TextWrapping="Wrap"/>
-                <Button Grid.Column="1" Content="更多工具（高级）" Style="{StaticResource SmallLink}"
+                <Button Grid.Column="1" Content="内核面板 3.0" Background="#1B2230" Foreground="#8FE8C8"
+                        BorderBrush="#2A4A40" BorderThickness="1" Padding="12,7" Cursor="Hand"
+                        Margin="0,0,8,0" Click="OnKernel"/>
+                <Button Grid.Column="2" Content="更多工具（高级）" Style="{StaticResource SmallLink}"
                         Click="OnAdvanced" Padding="12,7"/>
             </Grid>
         </Grid>

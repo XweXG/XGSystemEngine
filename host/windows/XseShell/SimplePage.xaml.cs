@@ -176,6 +176,11 @@ namespace XseShell
         {
             if (_owner != null) _owner.SetSimpleMode(false);
         }
+
+        private void OnKernel(object sender, RoutedEventArgs e)
+        {
+            if (_owner != null) _owner.ShowKernelPanel();
+        }
     }
 }
 

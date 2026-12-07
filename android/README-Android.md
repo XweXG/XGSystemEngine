@@ -131,3 +131,30 @@ export XSE_KS_PASS='签名口令'
 已完成：Java 编译、d8、aapt2 打包、zipalign、apksigner 签名、`aapt2 dump badging` 版本校验、dex 类存在性检查、APK 清单中 IME 服务 / `BIND_INPUT_METHOD` / `method.xml` 检查。
 
 未完成：没有 Android 真机/模拟器，折叠屏、卷轴屏、LG Wing 旋转、双屏、自定义 ROM/GSI、TV 盒子/手表、救援台按钮、副屏面板、救援键盘启用与实际打字均未实测；形态/ROM 画像目前是编译级验证。
+
+## 3.1.0 · 暴力模式
+
+新增 `common/src/com/xg/xse/core/BruteEngine.java` 与 `BruteService.java`：前台服务每 30 秒扫一次进程表，
+非游戏进程 `renice 19` + `oom_score_adj 1000`（深度挂起再 `kill -STOP`），游戏进程 `renice -20` +
+`oom_score_adj -1000`；同时把 CPU cluster、Adreno KGSL、Mali/devfreq、DDR/bus 频率写到硬件上限。
+所有 sysfs 写入经 `KernelBridge.writeChecked` 快照+回读，关闭时 `rollbackAll()` 逐项还原。
+无 root 时只做系统允许的后台回收，通知与首页明确写“锁频不可用”，不伪装。
+
+首页第三张卡片“暴力模式”提供 标准压制 / 深度挂起 / 关闭并还原 三选项，状态存
+`SharedPreferences("xse_brute")`，前台服务通知栏常驻并可一键关闭。
+
+### 包体（3.1.0）
+
+| APK | 包名 | versionCode | minSdk | APK 大小 |
+|---|---|---:|---:|---:|
+| XSE-Full-3.1.0.apk | com.xg.xse | 28 | 24 | 约 85 KB |
+| XSE-Lite-3.1.0.apk | com.xg.xse.lite | 11 | 19 | 约 81 KB |
+
+### 3.1.0 验证边界
+
+已完成：编译、d8、签名（证书 SHA-256 与 2.5.0 一致）、`aapt2 dump badging` 版本号核对、
+`AndroidManifest.xml` 中 `com.xg.xse.core.BruteService` 服务声明核对、`classes.dex` 中
+`BruteEngine` / `BruteService` / `showBruteDialog` 存在性核对。
+
+未完成：无真机/模拟器，`/proc` 扫描、`dumpsys` 前台包解析、KGSL/devfreq 节点写入、
+非 root 降级路径、深度挂起的冻结/解冻与频率回滚均未运行时实测。

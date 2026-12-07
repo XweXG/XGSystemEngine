@@ -5,6 +5,8 @@
 #include "xse/affinity.h"
 #include "xse/android.h"
 #include "xse/power.h"
+#include "xse/turbo3.h"
+#include "xse/brute.h"
 
 #include <windows.h>
 #include <psapi.h>
@@ -20,6 +22,7 @@ std::string g_gpuError;
 std::string g_affinityError;
 std::string g_adbMessage;
 int g_adbOk = 0;
+xse::BruteReport g_brute;
 
 struct Snapshot {
     xse::Topology topo;
@@ -450,4 +453,277 @@ __declspec(dllexport) int xse_profile_apply(int pid, int kind) {
 
 __declspec(dllexport) const char* xse_profile_message(void) { return g_profileMessage.c_str(); }
 
+
+static xse::CpuProfile3 g_cpu3;
+static xse::IsaMatrix g_isa;
+static xse::AccelReport g_accel;
+static xse::TuneReport g_tune;
+static xse::BoostResult g_boost;
+static bool g_cpu3Ready = false, g_isaReady = false, g_accelReady = false;
+
+static void ensureCpu3() {
+    if (!g_cpu3Ready) { g_cpu3 = xse::profileCpu3(); g_cpu3Ready = true; }
+}
+static void ensureIsa() {
+    if (!g_isaReady) { g_isa = xse::detectIsa(); g_isaReady = true; }
+}
+
+__declspec(dllexport) const char* xse_cpu3_mode(void) { ensureCpu3(); return g_cpu3.mode.c_str(); }
+__declspec(dllexport) const char* xse_cpu3_detail(void) { ensureCpu3(); return g_cpu3.detail.c_str(); }
+__declspec(dllexport) int xse_cpu3_hybrid(void) { ensureCpu3(); return g_cpu3.hybrid ? 1 : 0; }
+__declspec(dllexport) int xse_cpu3_three_tier(void) { ensureCpu3(); return g_cpu3.threeTier ? 1 : 0; }
+__declspec(dllexport) int xse_cpu3_fallback(void) { ensureCpu3(); return g_cpu3.fallback ? 1 : 0; }
+__declspec(dllexport) int xse_cpu3_cpusets_ok(void) { ensureCpu3(); return g_cpu3.cpuSetsOk ? 1 : 0; }
+__declspec(dllexport) unsigned xse_cpu3_total_logical(void) { ensureCpu3(); return g_cpu3.totalLogical; }
+__declspec(dllexport) int xse_cpu3_group_count(void) {
+    ensureCpu3(); return static_cast<int>(g_cpu3.groups.size());
+}
+__declspec(dllexport) const char* xse_cpu3_group_kind(int i) {
+    ensureCpu3();
+    if (i < 0 || i >= static_cast<int>(g_cpu3.groups.size())) return "";
+    return xse::toString(g_cpu3.groups[i].kind);
+}
+__declspec(dllexport) unsigned xse_cpu3_group_physical(int i) {
+    ensureCpu3();
+    if (i < 0 || i >= static_cast<int>(g_cpu3.groups.size())) return 0;
+    return g_cpu3.groups[i].physical;
+}
+__declspec(dllexport) unsigned xse_cpu3_group_logical(int i) {
+    ensureCpu3();
+    if (i < 0 || i >= static_cast<int>(g_cpu3.groups.size())) return 0;
+    return g_cpu3.groups[i].logical;
+}
+__declspec(dllexport) unsigned xse_cpu3_group_mhz(int i) {
+    ensureCpu3();
+    if (i < 0 || i >= static_cast<int>(g_cpu3.groups.size())) return 0;
+    return g_cpu3.groups[i].maxMHz;
+}
+__declspec(dllexport) unsigned xse_cpu3_group_cpusets(int i) {
+    ensureCpu3();
+    if (i < 0 || i >= static_cast<int>(g_cpu3.groups.size())) return 0;
+    return static_cast<unsigned>(g_cpu3.groups[i].cpuSetIds.size());
+}
+
+__declspec(dllexport) int xse_isa_level(void) { ensureIsa(); return static_cast<int>(g_isa.level); }
+__declspec(dllexport) const char* xse_isa_level_name(void) { ensureIsa(); return g_isa.levelName.c_str(); }
+__declspec(dllexport) const char* xse_isa_features(void) { ensureIsa(); return g_isa.features.c_str(); }
+__declspec(dllexport) const char* xse_isa_limit(void) { ensureIsa(); return g_isa.limitReason.c_str(); }
+__declspec(dllexport) int xse_isa_avx2(void) { ensureIsa(); return g_isa.avx2 ? 1 : 0; }
+__declspec(dllexport) int xse_isa_avx512(void) { ensureIsa(); return g_isa.avx512f ? 1 : 0; }
+__declspec(dllexport) int xse_isa_amx(void) { ensureIsa(); return (g_isa.amx_bf16 || g_isa.amx_int8) ? 1 : 0; }
+
+__declspec(dllexport) int xse_accel_scan(void) {
+    g_accel = xse::detectAccelerators();
+    g_accelReady = true;
+    return static_cast<int>(g_accel.count);
+}
+__declspec(dllexport) int xse_accel_npu(void) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    return g_accel.npuPresent ? 1 : 0;
+}
+__declspec(dllexport) const char* xse_accel_message(void) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    return g_accel.message.c_str();
+}
+__declspec(dllexport) const char* xse_accel_hint(void) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    return g_accel.aiHint.c_str();
+}
+__declspec(dllexport) int xse_accel_count(void) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    return static_cast<int>(g_accel.devices.size());
+}
+__declspec(dllexport) const char* xse_accel_name(int i) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    if (i < 0 || i >= static_cast<int>(g_accel.devices.size())) return "";
+    return g_accel.devices[i].name.c_str();
+}
+__declspec(dllexport) const char* xse_accel_kind(int i) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    if (i < 0 || i >= static_cast<int>(g_accel.devices.size())) return "";
+    return g_accel.devices[i].kind.c_str();
+}
+__declspec(dllexport) const char* xse_accel_vendor(int i) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    if (i < 0 || i >= static_cast<int>(g_accel.devices.size())) return "";
+    return g_accel.devices[i].vendor.c_str();
+}
+__declspec(dllexport) const char* xse_accel_driver(int i) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    if (i < 0 || i >= static_cast<int>(g_accel.devices.size())) return "";
+    return g_accel.devices[i].driver.c_str();
+}
+__declspec(dllexport) unsigned xse_accel_mem_mb(int i) {
+    if (!g_accelReady) { g_accel = xse::detectAccelerators(); g_accelReady = true; }
+    if (i < 0 || i >= static_cast<int>(g_accel.devices.size())) return 0;
+    return g_accel.devices[i].memoryMB;
+}
+
+__declspec(dllexport) int xse_tune_apply(int level, int dryRun) {
+    g_tune = xse::applyKernelTune(level, dryRun != 0);
+    return g_tune.applied;
+}
+__declspec(dllexport) int xse_tune_revert(void) {
+    g_tune = xse::revertKernelTune();
+    return g_tune.applied;
+}
+__declspec(dllexport) int xse_tune_query(void) {
+    g_tune = xse::queryKernelTune();
+    return g_tune.total;
+}
+__declspec(dllexport) int xse_has_tune_snapshot(void) { return xse::hasTuneSnapshot() ? 1 : 0; }
+__declspec(dllexport) const char* xse_tune_summary(void) { return g_tune.summary.c_str(); }
+__declspec(dllexport) const char* xse_tune_profile(void) { return g_tune.profile.c_str(); }
+__declspec(dllexport) int xse_tune_total(void) { return g_tune.total; }
+__declspec(dllexport) int xse_tune_applied(void) { return g_tune.applied; }
+__declspec(dllexport) int xse_tune_failed(void) { return g_tune.failed; }
+__declspec(dllexport) int xse_tune_skipped(void) { return g_tune.skipped; }
+__declspec(dllexport) int xse_tune_reboot(void) { return g_tune.reboot; }
+__declspec(dllexport) int xse_tune_step_count(void) { return static_cast<int>(g_tune.steps.size()); }
+__declspec(dllexport) const char* xse_tune_step_id(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return "";
+    return g_tune.steps[i].id.c_str();
+}
+__declspec(dllexport) int xse_tune_step_ok(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return 0;
+    return g_tune.steps[i].ok ? 1 : 0;
+}
+__declspec(dllexport) const char* xse_tune_step_before(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return "";
+    return g_tune.steps[i].before.c_str();
+}
+__declspec(dllexport) const char* xse_tune_step_after(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return "";
+    return g_tune.steps[i].after.c_str();
+}
+__declspec(dllexport) const char* xse_tune_step_detail(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return "";
+    return g_tune.steps[i].detail.c_str();
+}
+__declspec(dllexport) int xse_tune_step_reboot(int i) {
+    if (i < 0 || i >= static_cast<int>(g_tune.steps.size())) return 0;
+    return g_tune.steps[i].reboot ? 1 : 0;
+}
+
+__declspec(dllexport) int xse_boost_process(int pid, int mode) {
+    g_boost = xse::boostProcess(pid, mode);
+    return g_boost.ok ? 1 : 0;
+}
+__declspec(dllexport) int xse_boost_system(int level) {
+    g_boost = xse::boostSystem(level);
+    return g_boost.ok ? 1 : 0;
+}
+__declspec(dllexport) const char* xse_boost_detail(void) { return g_boost.detail.c_str(); }
+__declspec(dllexport) const char* xse_boost_binding(void) { return g_boost.binding.c_str(); }
+__declspec(dllexport) int xse_boost_applied_count(void) {
+    return static_cast<int>(g_boost.applied.size());
+}
+__declspec(dllexport) const char* xse_boost_applied(int i) {
+    if (i < 0 || i >= static_cast<int>(g_boost.applied.size())) return "";
+    return g_boost.applied[i].c_str();
+}
+__declspec(dllexport) int xse_boost_failed_count(void) {
+    return static_cast<int>(g_boost.failed.size());
+}
+__declspec(dllexport) const char* xse_boost_failed(int i) {
+    if (i < 0 || i >= static_cast<int>(g_boost.failed.size())) return "";
+    return g_boost.failed[i].c_str();
+}
+
+// ------------------------------------------------------------ 暴力模式
+
+// 开启时确保常驻守护进程在跑，否则只有“开那一轮”生效，30 秒周期没人执行
+static void ensureBruteDaemon() {
+    HANDLE m = CreateMutexW(nullptr, TRUE, L"Local\\XGSystemEngineDaemon");
+    bool running = (m != nullptr && GetLastError() == ERROR_ALREADY_EXISTS);
+    if (m) { ReleaseMutex(m); CloseHandle(m); }
+    if (running) return;
+    wchar_t dll[MAX_PATH];
+    HMODULE self = GetModuleHandleW(L"xse_core.dll");
+    if (!self || !GetModuleFileNameW(self, dll, MAX_PATH)) return;
+    std::wstring path(dll);
+    size_t slash = path.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) return;
+    std::wstring exe = path.substr(0, slash + 1) + L"xse_daemon.exe";
+    if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    STARTUPINFOW si;
+    ZeroMemory(&si, sizeof(si));
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi;
+    ZeroMemory(&pi, sizeof(pi));
+    std::wstring cmd = L"\"" + exe + L"\" --interval 30";
+    if (CreateProcessW(nullptr, const_cast<wchar_t*>(cmd.c_str()), nullptr, nullptr, FALSE,
+                       DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, nullptr, nullptr, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+}
+
+__declspec(dllexport) int xse_brute_apply(const char* mode, int dryRun) {
+    std::string m = (mode && std::string(mode) == "suspend") ? "suspend" : "throttle";
+    xse::BruteConfig cfg;
+    xse::bruteLoadConfig(cfg);
+    g_brute = xse::applyBruteRound(m, dryRun != 0, cfg.requireGame);
+    return g_brute.suppressed;
+}
+
+__declspec(dllexport) int xse_brute_enable(int on, const char* mode) {
+    xse::BruteConfig cfg;
+    xse::bruteLoadConfig(cfg);
+    cfg.enabled = (on != 0);
+    if (mode && *mode) cfg.mode = (std::string(mode) == "suspend") ? "suspend" : "throttle";
+    if (!cfg.enabled) cfg.mode = "throttle";
+    xse::bruteSaveConfig(cfg);
+    if (cfg.enabled) {
+        ensureBruteDaemon();
+        g_brute = xse::applyBruteRound(cfg.mode, false, cfg.requireGame);
+        return 1;
+    }
+    int resumed = 0;
+    xse::bruteResumeAll(resumed);
+    std::vector<xse::BruteStep> steps;
+    std::string sum;
+    xse::bruteFreqRestore(steps, sum);
+    return resumed;
+}
+
+__declspec(dllexport) int xse_brute_enabled(void) { return xse::bruteEnabled() ? 1 : 0; }
+__declspec(dllexport) int xse_brute_freq_active(void) { return xse::bruteFreqActive() ? 1 : 0; }
+__declspec(dllexport) const char* xse_brute_summary(void) { return g_brute.summary.c_str(); }
+__declspec(dllexport) int xse_brute_games(void) { return g_brute.gameCount; }
+__declspec(dllexport) int xse_brute_suppressed(void) { return g_brute.suppressed; }
+__declspec(dllexport) int xse_brute_suspended(void) { return g_brute.suspended; }
+__declspec(dllexport) int xse_brute_failed(void) { return g_brute.failed; }
+__declspec(dllexport) const char* xse_brute_game_list(void) { return g_brute.gameList.c_str(); }
+__declspec(dllexport) int xse_brute_step_count(void) {
+    return static_cast<int>(g_brute.steps.size());
+}
+__declspec(dllexport) const char* xse_brute_step_target(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return "";
+    return g_brute.steps[i].target.c_str();
+}
+__declspec(dllexport) const char* xse_brute_step_before(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return "";
+    return g_brute.steps[i].before.c_str();
+}
+__declspec(dllexport) const char* xse_brute_step_after(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return "";
+    return g_brute.steps[i].after.c_str();
+}
+__declspec(dllexport) const char* xse_brute_step_detail(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return "";
+    return g_brute.steps[i].detail.c_str();
+}
+__declspec(dllexport) int xse_brute_step_ok(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return 0;
+    return g_brute.steps[i].ok ? 1 : 0;
+}
+__declspec(dllexport) int xse_brute_step_skipped(int i) {
+    if (i < 0 || i >= static_cast<int>(g_brute.steps.size())) return 0;
+    return g_brute.steps[i].skipped ? 1 : 0;
+}
+
 } // extern "C"
+

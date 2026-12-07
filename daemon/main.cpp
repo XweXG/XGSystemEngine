@@ -8,6 +8,7 @@
 #include "xse/affinity.h"
 #include "xse/workload.h"
 #include "xse/power.h"
+#include "xse/brute.h"
 
 #include <windows.h>
 #include <psapi.h>
@@ -575,6 +576,14 @@ int main(int argc, char** argv) {
             }
         }
 
+        xse::BruteConfig bruteCfg;
+        bool bruteOn = xse::bruteLoadConfig(bruteCfg) && bruteCfg.enabled;
+        if (bruteOn) {
+            xse::BruteReport br = xse::applyBruteRound(bruteCfg.mode, false, bruteCfg.requireGame);
+            std::cout << "[brute] " << br.summary << " · 游戏 " << br.gameCount
+                      << " 个 · 失败 " << br.failed << " 项\n";
+        }
+
         if (!statusFile.empty()) {
             std::string pe;
             std::string powerName = xse::activePowerPlanName(pe);
@@ -592,6 +601,7 @@ int main(int argc, char** argv) {
         // 预算保护：若自身 CPU 超过 1%，本轮加长休眠
         int sleepSec = intervalSec;
         if (percentOfBudget(self.cpuPercent) > 1.0) sleepSec = intervalSec * 2;
+        if (bruteOn && bruteCfg.interval > sleepSec) sleepSec = bruteCfg.interval;
         for (int i = 0; i < sleepSec; ++i) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
         }

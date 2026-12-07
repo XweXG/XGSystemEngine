@@ -20,6 +20,11 @@ add_library(xse_core STATIC
   core/src/affinity.cpp
   core/src/android.cpp
   core/src/power.cpp
+  core/src/cpu3.cpp
+  core/src/accel.cpp
+  core/src/ktune.cpp
+  core/src/turbo.cpp
+  core/src/brute.cpp
 )
 
 target_link_libraries(xse_core PUBLIC pdh advapi32 psapi powrprof)

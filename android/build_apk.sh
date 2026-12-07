@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-SDK="${ANDROID_SDK_ROOT:-/tmp/xse-tools/sdk}"
-JAVA_HOME="${JAVA_HOME:-/tmp/xse-tools/jdk}"
-BT="$SDK/build-tools/33.0.2"
-JAR="$SDK/platforms/android-33/android.jar"
+SDK="${ANDROID_SDK_ROOT:-/home/user/android-tools}"
+JAVA_HOME="${JAVA_HOME:-/home/user/android-tools/jdk}"
+BT="$SDK/bt/android-14"
+JAR="$SDK/plat/android-13/android.jar"
 KEYSTORE="$ROOT/keystore/xse-release.jks"
 KS_PASS="${XSE_KS_PASS:?请先设置 XSE_KS_PASS 环境变量（签名口令不写入仓库）}"
 
@@ -39,8 +39,8 @@ build_variant() {
   "$BT/apksigner" verify --print-certs "$ROOT/out/$outname" | head -4
 }
 
-build_variant full 24 "Android 7.0+" "XSE-Full-2.5.0.apk"
-build_variant lite 19 "Android 4.4+" "XSE-Lite-2.5.0.apk"
+build_variant full 24 "Android 7.0+" "XSE-Full-3.1.0.apk"
+build_variant lite 19 "Android 4.4+" "XSE-Lite-3.1.0.apk"
 
 ls -lh "$ROOT/out"/*.apk
 

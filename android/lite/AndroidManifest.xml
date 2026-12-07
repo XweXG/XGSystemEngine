@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xg.xse.lite"
-    android:versionCode="9"
-    android:versionName="2.5.0-lite">
+    android:versionCode="11"
+    android:versionName="3.1.0-lite">
 
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="33" />
 
@@ -30,6 +30,10 @@
             android:name=".XseKeepAliveService"
             android:exported="false" />
 
+        <service
+            android:name="com.xg.xse.core.BruteService"
+            android:exported="false" />
+
 
         <service
             android:name="com.xg.xse.rescue.RescueKeyboardService"
@@ -54,6 +58,11 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" />
+        <activity
+            android:name="com.xg.xse.one.OneHomeActivity"
+            android:exported="true"
+            android:label="XSE"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -5,9 +5,12 @@
 #include "xse/affinity.h"
 #include "xse/android.h"
 #include "xse/power.h"
+#include "xse/turbo3.h"
+#include "xse/brute.h"
 
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -41,6 +44,14 @@ static void printUsage() {
         << "  xse_cli --trim <pid>          修剪进程工作集（释放物理内存）\n"
         << "  xse_cli --mem <pid> [low|normal]  设置内存优先级（默认 low）\n"
         << "  xse_cli --power <high|balanced|saver|status>  切换电源计划\n"
+        << "  xse_cli --cpu3                3.0 核心分档（P/E/LP-E，含无大小核兜底）\n"
+        << "  xse_cli --isa                 3.0 指令集矩阵与优化档位\n"
+        << "  xse_cli --accel               3.0 GPU / NPU 加速器清单\n"
+        << "  xse_cli --tune <daily|game|extreme|status|revert>  内核级系统参数\n"
+        << "  xse_cli --boost <pid> <fg|bg|game|restore>          进程级调度\n"
+        << "  xse_cli --brute <on|suspend|off|once|dry|status>     暴力模式（每 30 秒压一轮）\n"
+        << "  xse_cli --brute <freq|restore>                      只拉满 / 还原 CPU·GPU·显存频率\n"
+        << "  xse_cli --turbo <1|2|3>       整机一键提速（含系统参数）\n"
         << "  xse_cli --help                显示帮助\n\n"
         << "预读不修改任何文件，仅把内容读入物理内存。\n";
 }
@@ -86,6 +97,14 @@ int main(int argc, char** argv) {
     std::string memPid;
     std::string memWhich;
     std::string powerWhich;
+    bool cpu3Mode = false;
+    bool isaMode = false;
+    bool accelMode = false;
+    std::string tuneArg;
+    std::string boostPid;
+    std::string boostMode;
+    int turboLevel = 0;
+    std::string bruteArg;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -115,6 +134,16 @@ int main(int argc, char** argv) {
         else if (a == "--cpusets-clear" && i + 1 < argc) cpuSetsClear = argv[++i];
         else if (a == "--trim" && i + 1 < argc) trimPid = argv[++i];
         else if (a == "--power" && i + 1 < argc) powerWhich = argv[++i];
+        else if (a == "--cpu3") cpu3Mode = true;
+        else if (a == "--isa") isaMode = true;
+        else if (a == "--accel") accelMode = true;
+        else if (a == "--tune" && i + 1 < argc) tuneArg = argv[++i];
+        else if (a == "--boost" && i + 1 < argc) {
+            boostPid = argv[++i];
+            if (i + 1 < argc) boostMode = argv[++i];
+        }
+        else if (a == "--turbo" && i + 1 < argc) turboLevel = std::atoi(argv[++i]);
+        else if (a == "--brute" && i + 1 < argc) bruteArg = argv[++i];
         else if (a == "--mem" && i + 1 < argc) {
             memPid = argv[++i];
             if (i + 1 < argc && (std::string(argv[i + 1]) == "low" || std::string(argv[i + 1]) == "normal"))
@@ -143,6 +172,94 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (cpu3Mode) {
+        xse::CpuProfile3 p = xse::profileCpu3();
+        std::cout << "=== 核心分档 ===\n" << p.mode << " · " << p.detail << "\n";
+        for (size_t i = 0; i < p.groups.size(); ++i) {
+            const xse::CoreGroup& g = p.groups[i];
+            std::cout << "  " << xse::toString(g.kind) << "：物理核 " << g.physical
+                      << " / 逻辑处理器 " << g.logical;
+            if (g.maxMHz) std::cout << " / " << g.maxMHz << " MHz";
+            if (!g.cpuSetIds.empty()) std::cout << " / CPU Sets " << g.cpuSetIds.size();
+            std::cout << "\n";
+        }
+        if (p.fallback && !p.hybrid)
+            std::cout << "  [兜底] 本机无大小核设计：全核调度 + 优先级 + 关节流，不做核间分流\n";
+        if (p.threeTier) std::cout << "  [三级] 已识别 LP-E 低功耗能效核\n";
+        return 0;
+    }
+    if (isaMode) {
+        xse::IsaMatrix m = xse::detectIsa();
+        std::cout << "=== 指令集矩阵 ===\n"
+                  << "优化档位 " << m.levelName << "（L" << m.level << "）\n"
+                  << m.features << "\n";
+        if (!m.limitReason.empty()) std::cout << "限制：" << m.limitReason << "\n";
+        return 0;
+    }
+    if (accelMode) {
+        xse::AccelReport r = xse::detectAccelerators();
+        std::cout << "=== 加速器 ===\n" << r.message << "\n";
+        for (size_t i = 0; i < r.devices.size(); ++i) {
+            const xse::AccelDevice& d = r.devices[i];
+            std::cout << "  [" << d.kind << "] " << d.name;
+            if (!d.vendor.empty()) std::cout << " · " << d.vendor;
+            if (d.memoryMB) std::cout << " · " << d.memoryMB << " MB";
+            if (!d.driver.empty()) std::cout << " · 驱动 " << d.driver;
+            std::cout << "\n";
+        }
+        if (!r.aiHint.empty()) std::cout << r.aiHint << "\n";
+        return 0;
+    }
+    if (!tuneArg.empty()) {
+        auto showVal = [](const std::string& id, const std::string& raw) -> std::string {
+            if (id == "net_throttle" && raw == "4294967295") return "关闭（不限速）";
+            return raw;
+        };
+        if (tuneArg == "status") {
+            xse::TuneReport q = xse::queryKernelTune();
+            std::cout << "=== 系统参数现状（只读）===\n";
+            for (size_t i = 0; i < q.steps.size(); ++i)
+                std::cout << "  " << q.steps[i].id << " = " << showVal(q.steps[i].id, q.steps[i].before) << "\n";
+            return 0;
+        }
+        if (tuneArg == "revert") {
+            xse::TuneReport r = xse::revertKernelTune();
+            std::cout << (r.failed ? "[--] " : "[OK] ") << r.summary << "\n";
+            return r.failed ? 1 : 0;
+        }
+        int level = tuneArg == "daily" ? 1 : (tuneArg == "game" ? 2 : (tuneArg == "extreme" ? 3 : 0));
+        if (level == 0) { std::cerr << "未知 tune 档位: " << tuneArg << "\n"; return 2; }
+        xse::TuneReport r = xse::applyKernelTune(level, false);
+        std::cout << (r.failed ? "[--] " : "[OK] ") << r.summary << "\n";
+        for (size_t i = 0; i < r.steps.size(); ++i) {
+            const xse::TuneStep& t = r.steps[i];
+            std::cout << (t.ok ? "  [OK] " : "  [FAIL] ") << t.id
+                      << "：" << showVal(t.id, t.before) << " -> " << showVal(t.id, t.after);
+            if (t.reboot) std::cout << "（需重启）";
+            if (!t.detail.empty()) std::cout << " · " << t.detail;
+            std::cout << "\n";
+        }
+        return r.failed ? 1 : 0;
+    }
+    if (!boostPid.empty()) {
+        int pid = std::atoi(boostPid.c_str());
+        int mode = 1;
+        if (boostMode == "bg") mode = 2;
+        else if (boostMode == "game") mode = 3;
+        else if (boostMode == "restore") mode = 4;
+        xse::BoostResult r = xse::boostProcess(pid, mode);
+        std::cout << (r.ok ? "[OK] " : "[--] ") << r.detail << " · " << r.binding << "\n";
+        for (size_t i = 0; i < r.applied.size(); ++i) std::cout << "  + " << r.applied[i] << "\n";
+        for (size_t i = 0; i < r.failed.size(); ++i) std::cout << "  - " << r.failed[i] << "\n";
+        return r.ok ? 0 : 1;
+    }
+    if (turboLevel > 0) {
+        xse::BoostResult r = xse::boostSystem(turboLevel > 3 ? 3 : turboLevel);
+        std::cout << (r.ok ? "[OK] " : "[--] ") << r.detail << "\n";
+        for (size_t i = 0; i < r.applied.size(); ++i) std::cout << "  + " << r.applied[i] << "\n";
+        for (size_t i = 0; i < r.failed.size(); ++i) std::cout << "  - " << r.failed[i] << "\n";
+        return r.ok ? 0 : 1;
+    }
     if (cpuSetsInfo) {
         xse::CpuSetPlan p = xse::planCpuSets();
         std::cout << (p.ok ? "[OK] " : "[--] ") << p.message << "\n";
@@ -391,6 +508,134 @@ int main(int argc, char** argv) {
         std::fclose(f);
         std::cout << "合计成功 " << okCount << " 个，失败 " << failCount << " 个\n";
         return failCount == 0 ? 0 : 4;
+    }
+
+    if (!bruteArg.empty()) {
+        auto printReport = [](const xse::BruteReport& r) {
+            std::cout << (r.summary.empty() ? "暴力模式：无结果" : r.summary) << "\n";
+            std::cout << "  模式 " << (r.mode == "suspend" ? "深度（挂起）" : "标准（压制）")
+                      << " · 进程 " << r.scanned << " 个 · 游戏 " << r.gameCount
+                      << " 个 · 压制 " << r.suppressed << " 个";
+            if (r.suspended) std::cout << " · 挂起 " << r.suspended << " 个";
+            std::cout << " · 失败 " << r.failed << " 项 · 跳过 " << r.skipped << " 项"
+                      << (r.elevated ? "" : " · 非管理员") << "\n";
+            if (!r.gameList.empty()) std::cout << "  游戏：" << r.gameList << "\n";
+            for (size_t i = 0; i < r.steps.size(); ++i) {
+                const xse::BruteStep& s = r.steps[i];
+                std::cout << (s.ok ? "  [OK]   " : (s.skipped ? "  [SKIP] " : "  [FAIL] "))
+                          << s.target;
+                if (!s.before.empty()) std::cout << "  " << s.before << " → " << s.after;
+                if (!s.detail.empty()) std::cout << " · " << s.detail;
+                std::cout << "\n";
+            }
+        };
+        auto ensureDaemon = []() {
+            HANDLE m = CreateMutexW(nullptr, TRUE, L"Local\\XGSystemEngineDaemon");
+            bool running = (m != nullptr && GetLastError() == ERROR_ALREADY_EXISTS);
+            if (m) { ReleaseMutex(m); CloseHandle(m); }
+            if (running) return;
+            wchar_t self[MAX_PATH];
+            if (!GetModuleFileNameW(nullptr, self, MAX_PATH)) return;
+            std::wstring dir(self);
+            size_t slash = dir.find_last_of(L"\\/");
+            if (slash == std::wstring::npos) return;
+            std::wstring exe = dir.substr(0, slash + 1) + L"xse_daemon.exe";
+            if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+            STARTUPINFOW si;
+            ZeroMemory(&si, sizeof(si));
+            si.cb = sizeof(si);
+            si.dwFlags = STARTF_USESHOWWINDOW;
+            si.wShowWindow = SW_HIDE;
+            PROCESS_INFORMATION pi;
+            ZeroMemory(&pi, sizeof(pi));
+            std::wstring cmd = L"\"" + exe + L"\" --interval 30";
+            if (CreateProcessW(nullptr, const_cast<wchar_t*>(cmd.c_str()), nullptr, nullptr, FALSE,
+                               DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, nullptr, nullptr,
+                               &si, &pi)) {
+                CloseHandle(pi.hThread);
+                CloseHandle(pi.hProcess);
+            }
+        };
+
+        xse::BruteConfig cfg;
+        xse::bruteLoadConfig(cfg);
+
+        if (bruteArg == "on" || bruteArg == "suspend" || bruteArg == "throttle") {
+            cfg.enabled = true;
+            cfg.mode = (bruteArg == "suspend") ? "suspend" : "throttle";
+            cfg.interval = 30;
+            if (!xse::bruteSaveConfig(cfg)) {
+                std::cerr << "写入配置失败：" << xse::bruteConfigPath() << "\n";
+                return 3;
+            }
+            ensureDaemon();
+            xse::BruteReport r = xse::applyBruteRound(cfg.mode, false, cfg.requireGame);
+            printReport(r);
+            std::cout << "  配置：" << xse::bruteConfigPath()
+                      << " · 状态文件：" << xse::bruteStatusPath() << "\n";
+            std::cout << "  守护进程会每 30 秒自动执行一轮；关闭用 --brute off\n";
+            return 0;
+        }
+        if (bruteArg == "off") {
+            cfg.enabled = false;
+            cfg.mode = "throttle";
+            xse::bruteSaveConfig(cfg);
+            int resumed = 0;
+            xse::bruteResumeAll(resumed);
+            std::vector<xse::BruteStep> steps;
+            std::string sum;
+            xse::bruteFreqRestore(steps, sum);
+            std::cout << "[OK] 暴力模式已关闭 · 唤醒进程 " << resumed << " 个 · " << sum << "\n";
+            for (size_t i = 0; i < steps.size(); ++i) {
+                const xse::BruteStep& s = steps[i];
+                std::cout << (s.ok ? "  [OK]   " : (s.skipped ? "  [SKIP] " : "  [FAIL] "))
+                          << s.target << (s.after.empty() ? "" : ("  " + s.after))
+                          << (s.detail.empty() ? "" : (" · " + s.detail)) << "\n";
+            }
+            return 0;
+        }
+        if (bruteArg == "once" || bruteArg == "dry") {
+            bool dry = (bruteArg == "dry");
+            xse::BruteReport r = xse::applyBruteRound(cfg.mode, dry, cfg.requireGame);
+            printReport(r);
+            return 0;
+        }
+        if (bruteArg == "status") {
+            std::cout << "配置：" << xse::bruteConfigPath()
+                      << (cfg.enabled ? " · 已开启" : " · 已关闭")
+                      << " · 模式 " << cfg.mode << " · 周期 " << cfg.interval << " 秒\n";
+            std::ifstream st(xse::bruteStatusPath().c_str());
+            if (st.is_open()) {
+                std::cout << "最近一轮：\n";
+                std::string line;
+                while (std::getline(st, line)) std::cout << "  " << line << "\n";
+            } else {
+                std::cout << "尚无执行记录\n";
+            }
+            std::cout << "频率快照：" << (xse::bruteFreqActive() ? "存在（正在锁频）" : "无（未锁频）") << "\n";
+            std::cout << "自定义游戏名单：" << xse::bruteGameListPath()
+                      << "（每行一个进程名，可选）\n";
+            return 0;
+        }
+        if (bruteArg == "freq" || bruteArg == "restore") {
+            std::vector<xse::BruteStep> steps;
+            std::string sum;
+            bool ok = (bruteArg == "freq") ? xse::bruteFreqMax(false, steps, sum)
+                                           : xse::bruteFreqRestore(steps, sum);
+            std::cout << (ok ? "[OK]   " : "[FAIL] ") << sum << "\n";
+            for (size_t i = 0; i < steps.size(); ++i) {
+                const xse::BruteStep& s = steps[i];
+                std::cout << (s.ok ? "  [OK]   " : (s.skipped ? "  [SKIP] " : "  [FAIL] "))
+                          << s.target;
+                if (!s.before.empty()) std::cout << "  " << s.before << " → " << s.after;
+                if (!s.detail.empty()) std::cout << " · " << s.detail;
+                std::cout << "\n";
+            }
+            return ok ? 0 : 1;
+        }
+        std::cerr << "未知暴力模式参数: " << bruteArg
+                  << "（on|suspend|off|once|dry|status|freq|restore）\n";
+        return 2;
     }
 
     const xse::Topology topo = xse::detectTopology();

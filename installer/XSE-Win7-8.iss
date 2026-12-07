@@ -1,5 +1,5 @@
-#define MyAppName "XG SYSTEM ENGINE (Win7/8)"
-#define MyAppVersion "2.2.0"
+﻿#define MyAppName "XG SYSTEM ENGINE (Win7/8)"
+#define MyAppVersion "3.1.0"
 #define MyAppPublisher "XG"
 #define MyAppExeName "XGSystemEngine.exe"
 
@@ -14,7 +14,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist\installer
-OutputBaseFilename=XSE-Setup-2.2.0-Win7-8
+OutputBaseFilename=XSE-Setup-3.1.0-Win7-8
 SetupIconFile=..\host\windows\XseShell\XSE.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/max
@@ -25,7 +25,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=6.1sp1
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=2.2.0.0
+VersionInfoVersion=3.1.0.0
 VersionInfoCompany=XG
 VersionInfoDescription=XG SYSTEM ENGINE Win7/8 安装程序
 VersionInfoProductName=XG SYSTEM ENGINE
@@ -37,7 +37,7 @@ Name: "chs"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加图标:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\win7-8-2.2.0\*"; DestDir: "{app}"; Excludes: "*.pdb,*.log,profile.txt,daemon-status.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\win7-8-3.1.0\*"; DestDir: "{app}"; Excludes: "*.pdb,*.log,profile.txt,daemon-status.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "安装说明.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
 
 [Icons]

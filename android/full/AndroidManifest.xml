@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xg.xse"
-    android:versionCode="26"
-    android:versionName="2.5.0">
+    android:versionCode="28"
+    android:versionName="3.1.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
 
@@ -19,6 +19,10 @@
 
         <service
             android:name=".XseKeepAliveService"
+            android:exported="false" />
+
+        <service
+            android:name="com.xg.xse.core.BruteService"
             android:exported="false" />
 
 
@@ -45,6 +49,11 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode" />
+        <activity
+            android:name="com.xg.xse.one.OneHomeActivity"
+            android:exported="true"
+            android:label="XSE"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

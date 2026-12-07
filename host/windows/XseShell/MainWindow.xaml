@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:XseShell"
-        Title="XG SYSTEM ENGINE 2.2"
+        Title="XG SYSTEM ENGINE 3.0"
         Height="900" Width="1120"
         MinHeight="680" MinWidth="940"
         Background="#0F1115" Foreground="#E6E9EF"
@@ -136,6 +136,11 @@
             <!-- 简洁首页：普通用户默认只看到这一页 -->
             <TabItem x:Name="HomeTab" Header="首页">
                 <local:SimplePage x:Name="SimplePage"/>
+            </TabItem>
+
+            <!-- 3.0 内核面板：核心分档 / 指令集 / NPU / 系统参数 -->
+            <TabItem x:Name="KernelTab" Header="内核面板" Visibility="Collapsed">
+                <local:KernelPage x:Name="KernelView"/>
             </TabItem>
 
             <!-- 概览 -->

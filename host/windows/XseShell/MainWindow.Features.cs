@@ -157,7 +157,20 @@ namespace XseShell
             BgPage.Initialize(_cfg, _executor.DataDir);
             StoragePage.Initialize(_executor.DataDir);
             SimplePage.Initialize(this, _cfg, _executor.DataDir);
+            KernelView.Initialize(this);
             ApplySimpleMode();
+
+            // 支持无人值守打开指定页：XSE_PANEL=kernel 直接进内核面板
+            try
+            {
+                string panel = Environment.GetEnvironmentVariable("XSE_PANEL");
+                if (!string.IsNullOrEmpty(panel) &&
+                    panel.Trim().ToLowerInvariant() == "kernel")
+                {
+                    ShowKernelPanel();
+                }
+            }
+            catch { }
             Closing += delegate { try { BgPage.Shutdown(); } catch { } };
 
             // 首次运行引导：等界面画完再弹，避免挡住首帧
@@ -186,6 +199,42 @@ namespace XseShell
             if (!simple) MainTabs.SelectedItem = OverviewTab;
         }
 
+        public void ShowKernelPanel()
+        {
+            try
+            {
+                KernelTab.Visibility = Visibility.Visible;
+                MainTabs.SelectedItem = KernelTab;
+            }
+            catch { }
+        }
+
+        public void HideKernelPanel()
+        {
+            try
+            {
+                KernelTab.Visibility = Visibility.Collapsed;
+                MainTabs.SelectedItem = HomeTab;
+            }
+            catch { }
+        }
+
+        /// <summary>3.0 整机一键提速：内核参数 + 电源 + 自身调度，失败自动回退旧路径。</summary>
+        public string KernelBoost(int level)
+        {
+            try
+            {
+                int ok = Native3.xse_boost_system(level);
+                string detail = Native3.BoostDetail();
+                if (ok == 0) return null;   // 交给调用方回退
+                return detail;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private void OnToggleMode(object sender, RoutedEventArgs e)
         {
             SetSimpleMode(!_cfg.SimpleMode);
@@ -203,10 +252,11 @@ namespace XseShell
             RoutingTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
             AdbTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
             SettingsTab.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+            KernelTab.Visibility = Visibility.Collapsed;
 
             ModeButton.Content = simple ? "高级工具" : "回到简洁版";
             TitleText.Text = simple ? "XG 电脑助手" : "XG SYSTEM ENGINE";
-            Title = simple ? "XG 电脑助手" : "XG SYSTEM ENGINE 2.2";
+            Title = simple ? "XG 电脑助手" : "XG SYSTEM ENGINE 3.0";
             SubtitleText.Text = simple ? "一键加速 · 清理空间 · 常用软件保护" : "系统性能引擎 · 拓扑识别与策略执行";
             TierCard.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
             BottomBar.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
@@ -229,6 +279,19 @@ namespace XseShell
         {
             var done = new List<string>();
             var failed = new List<string>();
+
+            // 3.0：先走内核级一次性提速（系统参数 + 电源 + 本进程调度）
+            string kernel = KernelBoost(2);
+            if (kernel != null)
+            {
+                _cfg.BackgroundAutoFreeze = true;
+                _cfg.BackgroundAutoTidy = true;
+                _cfg.Save(_executor.DataDir);
+                return "已加速：电源、系统调度和前台优先级都调好了。改了 " +
+                       kernel.Substring(kernel.IndexOf('：') + 1) +
+                       "；想还原就进“内核面板”点恢复。";
+            }
+
             try
             {
                 _executor.ApplyPowerPlan();
