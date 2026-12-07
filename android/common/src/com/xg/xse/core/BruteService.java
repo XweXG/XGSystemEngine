@@ -72,6 +72,7 @@ public class BruteService extends Service {
             return START_NOT_STICKY;
         }
         BruteEngine.stop(this);                       // 先回滚上次可能遗留的写入
+        startForeground(NOTIFICATION_ID, buildNotification()); // 重活之前先满足 5s 前台窗口
         getSharedPreferences(BruteEngine.PREF, MODE_PRIVATE).edit()
                 .putBoolean(BruteEngine.K_ENABLED, true).apply();
         if (!running) {

@@ -73,7 +73,13 @@ public final class BruteEngine {
 
         Set<Integer> gamePids = new HashSet<Integer>();
         if (fg != null && isGame(ctx, fg)) {
+            int gameUid = uidOf(ctx, fg);
             for (Proc p : procs) {
+                // ps 的 NAME 列在老内核会截断到 15 字符，按 UID 兜底最稳
+                if (gameUid > 0 && p.uid == gameUid) {
+                    gamePids.add(p.pid);
+                    continue;
+                }
                 if (p.name != null && (p.name.equals(fg) || p.name.startsWith(fg + ".")
                         || p.name.startsWith(fg + ":"))) {
                     gamePids.add(p.pid);
@@ -362,6 +368,16 @@ public final class BruteEngine {
             if (n.contains(k)) return true;
         }
         return false;
+    }
+
+    /** 取包名对应的 Linux uid；失败返回 -1，不做猜测。 */
+    private static int uidOf(Context ctx, String pkg) {
+        try {
+            ApplicationInfo ai = ctx.getPackageManager().getApplicationInfo(pkg, 0);
+            return ai.uid;
+        } catch (Throwable ignore) {
+            return -1;
+        }
     }
 
     // ------------------------------------------------------------ /proc
