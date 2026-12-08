@@ -1,4 +1,4 @@
-﻿# XSE Windows 3.1.0 构建脚本（在 Windows 上执行）
+﻿# XSE Windows 3.1.1 构建脚本（在 Windows 上执行）
 # 依赖：CMake 3.20+、MinGW-w64（gcc 13+）或 MSVC、.NET SDK 8
 # 用法：powershell -ExecutionPolicy Bypass -File build_win.ps1
 
@@ -22,16 +22,16 @@ Copy-Item $dll.FullName (Join-Path $root 'host\windows\XseShell\xse_core.dll') -
 Write-Host ("    xse_core.dll = " + $dll.Length + " 字节")
 
 Write-Host '=== 2/3 发布 .NET 8 版（Win10/11）==='
-dotnet publish host\windows\XseShell -f net8.0-windows -c Release -o dist\win10-11-3.1.0
+dotnet publish host\windows\XseShell -f net8.0-windows -c Release -o dist\win10-11-3.1.1
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish net8 failed' }
 
 Write-Host '=== 3/3 发布 .NET Framework 4.8 版（Win7/8）==='
-dotnet publish host\windows\XseShell -f net48 -c Release -o dist\win7-8-3.1.0
+dotnet publish host\windows\XseShell -f net48 -c Release -o dist\win7-8-3.1.1
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish net48 failed' }
 
 Write-Host '=== 校验和 ==='
 $sums = @()
-foreach ($d in @('dist\win10-11-3.1.0', 'dist\win7-8-3.1.0')) {
+foreach ($d in @('dist\win10-11-3.1.1', 'dist\win7-8-3.1.1')) {
     Get-ChildItem -Path $d -Recurse -File |
         Where-Object { $_.Extension -in @('.exe', '.dll') } |
         ForEach-Object {
@@ -39,5 +39,5 @@ foreach ($d in @('dist\win10-11-3.1.0', 'dist\win7-8-3.1.0')) {
             $sums += ($h + '  ' + $_.Name)
         }
 }
-$sums | Set-Content -Path 'dist\SHA256SUMS-Windows-3.1.0.txt' -Encoding ASCII
-Write-Host '完成。产物在 dist\，校验和 dist\SHA256SUMS-Windows-3.1.0.txt'
+$sums | Set-Content -Path 'dist\SHA256SUMS-Windows-3.1.1.txt' -Encoding ASCII
+Write-Host '完成。产物在 dist\，校验和 dist\SHA256SUMS-Windows-3.1.1.txt'

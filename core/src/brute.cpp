@@ -304,6 +304,54 @@ bool writePowerValue(const PowerItem& it, bool dc, DWORD v, std::string& err) {
 }
 
 std::string freqSnapshotPath() { return dataDir() + "\\brute-freq.tsv"; }
+std::string suspendedStatePath() { return dataDir() + "\\brute-suspended.tsv"; }
+
+std::set<DWORD> loadSuspendedPids() {
+    std::set<DWORD> out;
+    std::ifstream in(suspendedStatePath().c_str(), std::ios::binary);
+    if (!in) return out;
+    std::string line;
+    while (std::getline(in, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        if (line.empty() || line[0] == '#') continue;
+        DWORD pid = static_cast<DWORD>(std::strtoul(line.c_str(), nullptr, 10));
+        if (pid > 8) out.insert(pid);
+    }
+    return out;
+}
+
+bool saveSuspendedPids(const std::set<DWORD>& pids) {
+    if (pids.empty()) {
+        DeleteFileW(toWide(suspendedStatePath()).c_str());
+        return true;
+    }
+    std::ostringstream os;
+    os << "# XSE brute suspended pids\n";
+    for (std::set<DWORD>::const_iterator it = pids.begin(); it != pids.end(); ++it) os << *it << "\n";
+    return writeFileAtomic(suspendedStatePath(), os.str());
+}
+
+std::map<std::string, std::string> loadFreqSnapshot();
+bool saveFreqSnapshot(const std::vector<std::string>& lines);
+
+bool markSnapshotFlags(const std::vector<BruteStep>& steps) {
+    std::map<std::string, std::string> snap = loadFreqSnapshot();
+    bool changed = false;
+    for (size_t i = 0; i < steps.size(); ++i) {
+        const BruteStep& st = steps[i];
+        if (!st.ok) continue;
+        if (st.id == "gpu_lock_core") { snap["nv.lgc"] = "1"; changed = true; }
+        else if (st.id == "gpu_lock_mem") { snap["nv.lmc"] = "1"; changed = true; }
+        else if (st.id == "gpu_pm") { snap["nv.pmode_applied"] = "1"; changed = true; }
+        else if (st.id == "gpu_pl") { snap["nv.pl_applied"] = "1"; changed = true; }
+    }
+    if (snap.count("snapshot.version") == 0) { snap["snapshot.version"] = "2"; changed = true; }
+    if (!changed) return false;
+    std::vector<std::string> lines;
+    for (std::map<std::string, std::string>::const_iterator it = snap.begin(); it != snap.end(); ++it)
+        lines.push_back(it->first + "=" + it->second);
+    return saveFreqSnapshot(lines);
+}
 
 std::map<std::string, std::string> loadFreqSnapshot() {
     std::map<std::string, std::string> m;
@@ -620,10 +668,13 @@ bool bruteFreqMax(bool dryRun, std::vector<BruteStep>& steps, std::string& summa
     // 快照只在第一次开启时写，避免覆盖真正的“原始值”
     if (!bruteFreqActive()) {
         std::vector<std::string> snap;
+        snap.push_back("snapshot.version=2");
         for (size_t i = 0; i < sizeof(kPowerItems) / sizeof(kPowerItems[0]); ++i) {
-            DWORD v = 0;
-            if (readPowerValue(kPowerItems[i], false, v))
-                snap.push_back(std::string("power.") + kPowerItems[i].id + "=" + std::to_string(v));
+            DWORD ac = 0, dc = 0;
+            if (readPowerValue(kPowerItems[i], false, ac))
+                snap.push_back(std::string("power.") + kPowerItems[i].id + ".ac=" + std::to_string(ac));
+            if (readPowerValue(kPowerItems[i], true, dc))
+                snap.push_back(std::string("power.") + kPowerItems[i].id + ".dc=" + std::to_string(dc));
         }
         std::wstring smi;
         if (findNvidiaSmi(smi)) {
@@ -649,6 +700,7 @@ bool bruteFreqMax(bool dryRun, std::vector<BruteStep>& steps, std::string& summa
     bool cpuOk = applyCpuFreqMax(steps, summary);
     std::string gpuSummary;
     bool gpuOk = applyNvidiaMax(steps, gpuSummary);
+    markSnapshotFlags(steps);   // 只记录真正锁成功的 GPU 项，关闭时只还原这些
     summary = (cpuOk ? "CPU 已拉满" : "CPU 未拉满") + std::string(" · ") + gpuSummary;
     return cpuOk || gpuOk;
 }
@@ -663,57 +715,107 @@ bool bruteFreqRestore(std::vector<BruteStep>& steps, std::string& summary) {
         st.skipped = true;
         st.detail = "没有找到开启前的快照，不做盲目写入";
         steps.push_back(st);
+        summary = "没有开启记录，无需还原";
+        DeleteFileW(toWide(freqSnapshotPath()).c_str());
+        return true;
     }
+
+    bool v2 = snap.count("snapshot.version") != 0;
+    bool legacyGpu = !v2 && (snap.count("nv.plimit") != 0 || snap.count("nv.pmode") != 0);
+
     int restored = 0, failed = 0;
     for (size_t i = 0; i < sizeof(kPowerItems) / sizeof(kPowerItems[0]); ++i) {
         const PowerItem& it = kPowerItems[i];
-        std::string key = std::string("power.") + it.id;
-        auto f = snap.find(key);
-        if (f == snap.end()) continue;
+        std::string acKey = std::string("power.") + it.id + ".ac";
+        std::string dcKey = std::string("power.") + it.id + ".dc";
+        std::string legacyKey = std::string("power.") + it.id;
+        auto fac = snap.find(acKey);
+        auto fdc = snap.find(dcKey);
+        auto flegacy = snap.find(legacyKey);
+        if (fac == snap.end() && fdc == snap.end() && flegacy == snap.end()) continue;
+
         BruteStep st;
         st.id = std::string("restore_") + it.id;
         st.target = it.label;
-        st.before = "拉满";
-        DWORD v = static_cast<DWORD>(std::atoi(f->second.c_str()));
+        st.before = "已拉满";
+        bool ok = true;
+        bool any = false;
         std::string err;
-        bool ok = writePowerValue(it, false, v, err);
-        if (ok) writePowerValue(it, true, v, err);
-        st.ok = ok;
-        st.after = std::to_string(v);
-        st.detail = ok ? "已恢复开启前的值" : err;
-        if (ok) ++restored; else ++failed;
+        if (fac != snap.end()) {
+            any = true;
+            DWORD v = static_cast<DWORD>(std::atoi(fac->second.c_str()));
+            if (!writePowerValue(it, false, v, err)) ok = false;
+            st.after = std::to_string(v);
+        }
+        if (fdc != snap.end()) {
+            any = true;
+            DWORD v = static_cast<DWORD>(std::atoi(fdc->second.c_str()));
+            if (!writePowerValue(it, true, v, err)) ok = false;
+            st.after = std::to_string(v);
+        }
+        if (fac == snap.end() && fdc == snap.end() && flegacy != snap.end()) {
+            any = true;
+            DWORD v = static_cast<DWORD>(std::atoi(flegacy->second.c_str()));
+            bool acOk = writePowerValue(it, false, v, err);
+            bool dcOk = writePowerValue(it, true, v, err);
+            ok = acOk && dcOk;
+            st.after = std::to_string(v);
+        }
+        st.ok = ok && any;
+        st.detail = st.ok ? "已恢复开启前的 AC/DC 值" : err;
+        if (st.ok) ++restored; else ++failed;
         steps.push_back(st);
     }
 
     std::wstring smi;
     if (findNvidiaSmi(smi)) {
-        std::string out;
-        bool rgc = runCapture(L"\"" + smi + L"\" -i 0 -rgc", out, 5000);
-        bool rmc = runCapture(L"\"" + smi + L"\" -i 0 -rmc", out, 5000);
+        bool doCore = snap.count("nv.lgc") != 0 || legacyGpu;
+        bool doMem = snap.count("nv.lmc") != 0 || legacyGpu;
         auto pl = snap.find("nv.plimit");
-        if (pl != snap.end()) {
-            char cmd[256];
-            std::snprintf(cmd, sizeof(cmd), " -i 0 -pl %.2f", std::atof(pl->second.c_str()));
-            runCapture(L"\"" + smi + L"\" " + toWide(std::string(cmd)), out, 5000);
-        }
         auto pm = snap.find("nv.pmode");
-        if (pm != snap.end()) {
-            std::wstring arg = (lowerAscii(pm->second) == "enabled") ? L" -pm 1" : L" -pm 0";
-            runCapture(L"\"" + smi + L"\"" + arg, out, 5000);
+        bool doPl = (snap.count("nv.pl_applied") != 0 || legacyGpu) && pl != snap.end();
+        bool doPm = (snap.count("nv.pmode_applied") != 0 || legacyGpu) && pm != snap.end();
+        if (doCore || doMem || doPl || doPm) {
+            std::string out;
+            bool okAll = true;
+            bool coreOk = true, memOk = true, plOk = true, pmOk = true;
+            if (doCore) {
+                coreOk = runCapture(L"\"" + smi + L"\" -i 0 -rgc", out, 5000);
+                okAll = okAll && coreOk;
+            }
+            if (doMem) {
+                memOk = runCapture(L"\"" + smi + L"\" -i 0 -rmc", out, 5000);
+                okAll = okAll && memOk;
+            }
+            if (doPl) {
+                char cmd[256];
+                std::snprintf(cmd, sizeof(cmd), " -i 0 -pl %.2f", std::atof(pl->second.c_str()));
+                plOk = runCapture(L"\"" + smi + L"\" " + toWide(std::string(cmd)), out, 5000);
+                okAll = okAll && plOk;
+            }
+            if (doPm) {
+                std::wstring arg = (lowerAscii(pm->second) == "enabled") ? L" -pm 1" : L" -pm 0";
+                pmOk = runCapture(L"\"" + smi + L"\"" + arg, out, 5000);
+                okAll = okAll && pmOk;
+            }
+            BruteStep st;
+            st.id = "restore_gpu";
+            st.target = "GPU / 显存频率";
+            st.ok = okAll;
+            st.after = "已解除本会话的锁定";
+            std::ostringstream d;
+            d << "核心锁 " << (doCore ? (coreOk ? "已解锁" : "解锁失败") : "未动过")
+              << " · 显存锁 " << (doMem ? (memOk ? "已解锁" : "解锁失败") : "未动过")
+              << " · 功耗墙 " << (doPl ? (plOk ? "已恢复" : "恢复失败") : "未动过")
+              << " · 持久模式 " << (doPm ? (pmOk ? "已恢复" : "恢复失败") : "未动过");
+            st.detail = d.str() + (okAll ? "" : ("（" + out + "）"));
+            if (okAll) ++restored; else ++failed;
+            steps.push_back(st);
         }
-        BruteStep st;
-        st.id = "restore_gpu";
-        st.target = "GPU 频率";
-        st.ok = rgc;
-        st.after = "已解除锁定";
-        st.detail = rgc ? ("核心/显存已恢复自适应" + std::string(rmc ? "" : "（显存锁未生效过）"))
-                        : ("解除锁频失败：" + out);
-        if (rgc) ++restored; else ++failed;
-        steps.push_back(st);
     }
 
     summary = "频率还原：" + std::to_string(restored) + " 项成功 / " + std::to_string(failed) + " 项失败";
-    if (!bruteFreqActive() && snap.empty()) summary = "没有开启记录，无需还原";
+    if (steps.size() == 1 && steps[0].id == "restore") summary = "没有开启记录，无需还原";
     // 还原不完整时保留快照，下一次关闭还能重试；全部成功才删
     if (failed == 0) DeleteFileW(toWide(freqSnapshotPath()).c_str());
     return failed == 0;
@@ -721,20 +823,38 @@ bool bruteFreqRestore(std::vector<BruteStep>& steps, std::string& summary) {
 
 // ------------------------------------------------------------ 一轮压制
 
+bool bruteHasSuspended() {
+    return !loadSuspendedPids().empty();
+}
+
 bool bruteResumeAll(int& resumed) {
     resumed = 0;
+    std::set<DWORD> pids = loadSuspendedPids();
+    if (pids.empty()) return true;
     NtProcFn fn = ntResume();
     if (!fn) return false;
-    std::vector<ProcRow> procs = enumProcs();
-    for (size_t i = 0; i < procs.size(); ++i) {
-        DWORD pid = procs[i].pid;
+
+    std::set<DWORD> keep;
+    int failed = 0;
+    for (std::set<DWORD>::iterator it = pids.begin(); it != pids.end(); ++it) {
+        DWORD pid = *it;
         if (pid <= 8) continue;
         HANDLE h = OpenProcess(PROCESS_SUSPEND_RESUME, FALSE, pid);
-        if (!h) continue;
+        if (!h) {
+            // 进程已经退出就丢掉记录；权限不足则保留，下次还能重试
+            if (GetLastError() != ERROR_INVALID_PARAMETER) {
+                keep.insert(pid);
+                ++failed;
+            }
+            continue;
+        }
         if (fn(h) == 0) ++resumed;
+        else { keep.insert(pid); ++failed; }
         CloseHandle(h);
     }
-    return true;
+    if (keep.empty()) DeleteFileW(toWide(suspendedStatePath()).c_str());
+    else saveSuspendedPids(keep);
+    return failed == 0;
 }
 
 BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool requireGame) {
@@ -793,6 +913,26 @@ BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool require
             ++depth;
         }
     }
+    // 之前挂起的进程：切回标准压制，或某个挂起进程现在成了游戏本体，先精确唤醒
+    std::set<DWORD> suspended = loadSuspendedPids();
+    bool needResume = r.mode != "suspend";
+    for (std::set<DWORD>::iterator it = suspended.begin(); it != suspended.end(); ++it)
+        if (games.count(*it)) { needResume = true; break; }
+    if (!dryRun && needResume && !suspended.empty()) {
+        int resumed = 0;
+        bruteResumeAll(resumed);
+        suspended = loadSuspendedPids();
+        if (resumed > 0) {
+            BruteStep st;
+            st.id = "resume";
+            st.target = "上次挂起的进程";
+            st.ok = true;
+            st.after = std::to_string(resumed) + " 个";
+            st.detail = "切换强度或游戏重新启动，先唤醒上次挂起的进程";
+            r.steps.push_back(st);
+        }
+    }
+
     // 游戏进程本身保持最高优先级 + P 核 + 正常内存优先级
     if (!dryRun) {
     for (std::set<DWORD>::iterator it = games.begin(); it != games.end(); ++it) {
@@ -819,6 +959,8 @@ BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool require
     if (r.gameList.empty()) r.gameList = "未识别到游戏";
 
     if (requireGame && !dryRun && games.empty()) {
+        int resumed = 0;
+        if (bruteHasSuspended()) bruteResumeAll(resumed);
         BruteStep st;
         st.id = "idle";
         st.target = "游戏检测";
@@ -826,6 +968,7 @@ BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool require
         st.detail = "没有检测到游戏，本轮不压制也不锁频（可在配置里关掉 require_game）";
         r.steps.push_back(st);
         r.summary = "未检测到游戏，待机";
+        if (resumed > 0) r.summary += " · 已唤醒 " + std::to_string(resumed) + " 个上次挂起的进程";
         bruteWriteStatus(r, bruteStatusPath());
         return r;
     }
@@ -875,7 +1018,7 @@ BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool require
             setMemoryPriority(static_cast<int>(pid), 2, err);
             if (!hasVisibleWindow(pid)) EmptyWorkingSet(h);
             if (r.mode == "suspend" && suspendFn) {
-                if (suspendFn(h) == 0) ++suspCount;
+                if (suspendFn(h) == 0) { ++suspCount; suspended.insert(pid); }
                 else ok = false;
             }
         }
@@ -915,7 +1058,10 @@ BruteReport applyBruteRound(const std::string& modeIn, bool dryRun, bool require
     if (!r.elevated) sum << " · 非管理员，部分进程无权限";
     r.summary = sum.str();
 
-    if (!dryRun) bruteWriteStatus(r, bruteStatusPath());
+    if (!dryRun) {
+        saveSuspendedPids(suspended);
+        bruteWriteStatus(r, bruteStatusPath());
+    }
     return r;
 }
 

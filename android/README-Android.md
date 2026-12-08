@@ -132,6 +132,29 @@ export XSE_KS_PASS='签名口令'
 
 未完成：没有 Android 真机/模拟器，折叠屏、卷轴屏、LG Wing 旋转、双屏、自定义 ROM/GSI、TV 盒子/手表、救援台按钮、副屏面板、救援键盘启用与实际打字均未实测；形态/ROM 画像目前是编译级验证。
 
+## 3.1.1 · 暴力模式加固
+
+3.1.1 不新增入口，专门修 3.1.0 暴力模式的运行安全问题：
+
+- `BruteService` 改用 `HandlerThread`，30 秒扫描、`su`、`dumpsys`、批量 `renice` 不再阻塞主线程；`onStartCommand` 先 `startForeground` 再清理旧状态。
+- 冻结 PID 落 `SharedPreferences("xse_brute")` 的 `frozen_pids`，关闭/切换强度时只 `kill -CONT` 本会话冻结的进程；3.1.0 旧状态做一次全量解冻兜底。
+- `KernelBridge` 把写前快照落盘 `kernel-snapshot.tsv`，进程被杀后下次启动先还原；`rollbackAll()` 失败条目保留，不再清空。
+- `ps` 的 UID 无法解析时跳过该进程，宁可少压，不误伤 system。
+- 上一轮冻结的进程如果这轮成为游戏，先解冻再 `renice -20`。
+
+### 包体（3.1.1）
+
+| APK | 包名 | versionCode | minSdk | APK 大小 |
+|---|---|---:|---:|---:|
+| XSE-Full-3.1.1.apk | com.xg.xse | 29 | 24 | 86,571 B |
+| XSE-Lite-3.1.1.apk | com.xg.xse.lite | 12 | 19 | 82,475 B |
+
+### 3.1.1 验证边界
+
+已完成：编译、d8、签名（证书 SHA-256 与 3.1.0 一致）、`aapt2 dump badging` 版本号核对、`BruteService` 与 `<queries>` 清单核对、`classes.dex` 中 `HandlerThread` 引用核对。
+
+未完成：无真机/模拟器，`/proc` 扫描、`dumpsys` 前台包解析、KGSL/devfreq 写入、无 root 降级、深度挂起/解冻、崩溃恢复快照均未实机运行，属于编译级 + 静态核对级验证。
+
 ## 3.1.0 · 暴力模式
 
 新增 `common/src/com/xg/xse/core/BruteEngine.java` 与 `BruteService.java`：前台服务每 30 秒扫一次进程表，

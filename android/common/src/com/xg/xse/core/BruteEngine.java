@@ -36,6 +36,7 @@ public final class BruteEngine {
     public static final String K_GAMES = "games";         // 逗号分隔，自定义游戏包名
     public static final String K_FREQ = "freq_applied";
     public static final String K_FROZEN = "frozen";
+    public static final String K_FROZEN_PIDS = "frozen_pids";
 
     private BruteEngine() {
     }
@@ -64,6 +65,7 @@ public final class BruteEngine {
     /** 执行一轮。mode=throttle 只降权；mode=suspend 额外冻结。 */
     public static Result round(Context ctx, String mode) {
         KernelBridge.init(ctx);
+        if (KernelBridge.pending() == 0) KernelBridge.restorePersisted(ctx);
         Result r = new Result();
         r.root = KernelBridge.canWrite();
 
@@ -102,8 +104,10 @@ public final class BruteEngine {
         r.gameList = fg == null ? "未识别到前台应用" : fg;
 
         // 切回标准压制或游戏已退出：先解冻上一轮挂起的进程
-        if (prefs(ctx).getBoolean(K_FROZEN, false) && !"suspend".equals(mode)) {
+        Set<Integer> frozen = loadFrozenPids(ctx);
+        if (prefs(ctx).getBoolean(K_FROZEN, false) && (!"suspend".equals(mode) || frozen.isEmpty())) {
             thawAll(ctx);
+            frozen.clear();
         }
 
         if (gamePids.isEmpty()) {
@@ -118,6 +122,17 @@ public final class BruteEngine {
             return r;
         }
 
+        // 上一轮被冻结的进程如果这轮成了游戏本体（例如从启动器切进游戏），先解冻再提权
+        boolean thawedGame = false;
+        for (Integer pid : gamePids) {
+            if (frozen.contains(pid) && KernelBridge.canWrite()) {
+                su("kill -CONT " + pid + " 2>/dev/null");
+                frozen.remove(pid);
+                thawedGame = true;
+            }
+        }
+        if (thawedGame) saveFrozenPids(ctx, frozen);
+
         // 频率拉满
         if (r.root) {
             maxFrequency();
@@ -130,17 +145,20 @@ public final class BruteEngine {
         for (Proc p : procs) {
             if (p.pid <= 1 || p.pid == android.os.Process.myPid()) continue;
             if (gamePids.contains(p.pid)) continue;
-            if (p.uid >= 0 && p.uid < 10000) continue;         // system / root 进程不动
+            // uid 未知时宁可不动：某些 ROM 的 ps 只给 USER 列，误压 system 会直接黑屏
+            if (p.uid < 10000) continue;
             if (isProtectedName(p.name)) continue;
             victims.add(p.pid);
         }
-        r.suppressed = applyThrottle(victims, "suspend".equals(mode));
+        boolean suspendMode = "suspend".equals(mode);
+        r.suppressed = applyThrottle(victims, suspendMode, frozen);
         if (r.suppressed < 0) {
             r.suppressed = 0;
             r.failed = victims.size();
         }
-        if ("suspend".equals(mode) && r.suppressed > 0) {
-            prefs(ctx).edit().putBoolean(K_FROZEN, true).apply();
+        if (suspendMode) {
+            saveFrozenPids(ctx, frozen);
+            prefs(ctx).edit().putBoolean(K_FROZEN, !frozen.isEmpty()).apply();
         }
 
         // 游戏进程本身提权
@@ -164,19 +182,30 @@ public final class BruteEngine {
     /** 关闭：唤醒被冻结进程 + 回滚全部频率节点。 */
     public static int stop(Context ctx) {
         KernelBridge.init(ctx);
+        if (KernelBridge.pending() == 0) KernelBridge.restorePersisted(ctx);
         // 解冻本应用能看到的进程（有 root 才能对其他 uid 生效）
         thawAll(ctx);
         int restored = KernelBridge.rollbackAll();
-        prefs(ctx).edit().putBoolean(K_ENABLED, false).putBoolean(K_FREQ, false).apply();
+        boolean pending = KernelBridge.pending() > 0;
+        prefs(ctx).edit().putBoolean(K_ENABLED, false).putBoolean(K_FREQ, pending).apply();
         return restored;
     }
 
     /** 唤醒被 kill -STOP 冻结的进程；无 root 时什么也做不了，不假装。 */
     private static void thawAll(Context ctx) {
+        Set<Integer> frozen = loadFrozenPids(ctx);
         if (KernelBridge.canWrite()) {
-            su("for p in $(ls /proc | grep -E '^[0-9]+$'); do kill -CONT $p 2>/dev/null; done");
+            if (!frozen.isEmpty()) {
+                StringBuilder sb = new StringBuilder("for p in");
+                for (Integer pid : frozen) sb.append(' ').append(pid);
+                sb.append("; do kill -CONT $p 2>/dev/null; done");
+                su(sb.toString());
+            } else if (prefs(ctx).getBoolean(K_FROZEN, false)) {
+                // 3.1.0 升级上来的旧状态没有 PID 名单，只能全量解冻一次
+                su("for p in $(ls /proc | grep -E '^[0-9]+$'); do kill -CONT $p 2>/dev/null; done");
+            }
         }
-        prefs(ctx).edit().putBoolean(K_FROZEN, false).apply();
+        prefs(ctx).edit().putBoolean(K_FROZEN, false).putString(K_FROZEN_PIDS, "").apply();
     }
 
     public static boolean isEnabled(Context ctx) {
@@ -261,7 +290,7 @@ public final class BruteEngine {
     // ------------------------------------------------------------ 压制
 
     /** root 下批量 renice + oom_score_adj；返回成功设置的进程数，-1 表示整批失败。 */
-    private static int applyThrottle(List<Integer> pids, boolean suspend) {
+    private static int applyThrottle(List<Integer> pids, boolean suspend, Set<Integer> frozenOut) {
         if (pids.isEmpty()) return 0;
         if (!KernelBridge.canWrite()) {
             // 无 root：只能回收本应用可见的后台，不冒充“全压”
@@ -281,9 +310,40 @@ public final class BruteEngine {
                 }
             }
             boolean done = su(sb.toString());
-            if (done) ok += (end - i);
+            if (done) {
+                ok += (end - i);
+                if (suspend) {
+                    for (int k = i; k < end; k++) frozenOut.add(pids.get(k));
+                }
+            }
         }
         return ok;
+    }
+
+    // ------------------------------------------------------------ 冻结名单
+
+    private static Set<Integer> loadFrozenPids(Context ctx) {
+        Set<Integer> out = new HashSet<Integer>();
+        String raw = prefs(ctx).getString(K_FROZEN_PIDS, "");
+        if (raw == null || raw.length() == 0) return out;
+        for (String s : raw.split(",")) {
+            try {
+                int pid = Integer.parseInt(s.trim());
+                if (pid > 1) out.add(pid);
+            } catch (Throwable ignore) {
+            }
+        }
+        return out;
+    }
+
+    private static void saveFrozenPids(Context ctx, Set<Integer> pids) {
+        StringBuilder sb = new StringBuilder();
+        for (Integer pid : pids) {
+            if (pid == null || pid <= 1) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(pid.intValue());
+        }
+        prefs(ctx).edit().putString(K_FROZEN_PIDS, sb.toString()).apply();
     }
 
     private static boolean isProtectedName(String name) {

@@ -583,7 +583,7 @@ int main(int argc, char** argv) {
             xse::BruteReport br = xse::applyBruteRound(bruteCfg.mode, false, bruteCfg.requireGame);
             std::cout << "[brute] " << br.summary << " · 游戏 " << br.gameCount
                       << " 个 · 失败 " << br.failed << " 项\n";
-        } else if (!bruteCleanupDone && xse::bruteFreqActive()) {
+        } else if (!bruteCleanupDone && (xse::bruteFreqActive() || xse::bruteHasSuspended())) {
             // 配置被手工改回关闭或上次异常退出：把遗留的锁频与挂起恢复一次，不带病常驻
             bruteCleanupDone = true;
             std::vector<xse::BruteStep> steps;

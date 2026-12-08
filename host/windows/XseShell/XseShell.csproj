@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net8.0-windows;net48</TargetFrameworks>
@@ -15,7 +15,7 @@
     <Product>XG SYSTEM ENGINE</Product>
     <AssemblyTitle>XG SYSTEM ENGINE</AssemblyTitle>
     <ApplicationIcon>XSE.ico</ApplicationIcon>
-    <Version>3.1.0</Version>
+    <Version>3.1.1</Version>
     <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <PublishReadyToRun Condition="'$(TargetFramework)' == 'net8.0-windows' and '$(Configuration)' == 'Release'">true</PublishReadyToRun>

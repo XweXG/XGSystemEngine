@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -62,7 +62,7 @@ namespace XseShell
                 DetectRuntime(), _elevated ? "管理员" : "普通用户");
 
             DataPathText.Text = "数据目录：" + _executor.DataDir;
-            VersionText.Text = "XG SYSTEM ENGINE v3.1.0 · 暴力模式 · Win7–Win11";
+            VersionText.Text = "XG SYSTEM ENGINE v3.1.1 · 暴力模式 · Win7–Win11";
 
             InitFeatures();
         }

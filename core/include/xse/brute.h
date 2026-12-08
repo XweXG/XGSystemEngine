@@ -56,8 +56,9 @@ std::string bruteGameListPath();
 // 执行一轮。requireGame=true 且未检测到游戏时：不压制、不拉频率，只报告。
 BruteReport applyBruteRound(const std::string& mode, bool dryRun, bool requireGame);
 
-// 关闭：唤醒所有被挂起的进程 + 频率还原
+// 关闭：只唤醒本会话真正挂起的进程 + 频率逐项还原
 bool bruteResumeAll(int& resumed);
+bool bruteHasSuspended();
 bool bruteFreqRestore(std::vector<BruteStep>& steps, std::string& summary);
 bool bruteFreqActive();
 

@@ -9,8 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Looper;
 
 /**
  * 暴力模式前台服务：每 30 秒执行一轮 BruteEngine.round。
@@ -25,14 +25,15 @@ public class BruteService extends Service {
     private static final String CHANNEL = "xse_brute";
     private static final int NOTIFICATION_ID = 0x4257;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private HandlerThread workerThread;
+    private Handler worker;
     private volatile boolean running;
     private String lastText = "正在准备…";
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (!running) return;
+            if (!running || worker == null) return;
             try {
                 BruteEngine.Result r = BruteEngine.round(BruteService.this, BruteEngine.mode(BruteService.this));
                 lastText = r.summary;
@@ -40,7 +41,7 @@ public class BruteService extends Service {
                 lastText = "本轮失败：" + t.getMessage();
             }
             updateNotification();
-            handler.postDelayed(this, 30 * 1000L);
+            if (running) worker.postDelayed(this, 30 * 1000L);
         }
     };
 
@@ -62,33 +63,56 @@ public class BruteService extends Service {
         super.onCreate();
         createChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
+        workerThread = new HandlerThread("xse-brute-worker");
+        workerThread.start();
+        worker = new Handler(workerThread.getLooper());
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            running = false;
+            if (worker != null) worker.removeCallbacks(tick);
             stopSelf();
             return START_NOT_STICKY;
         }
-        BruteEngine.stop(this);                       // 先回滚上次可能遗留的写入
-        startForeground(NOTIFICATION_ID, buildNotification()); // 重活之前先满足 5s 前台窗口
-        getSharedPreferences(BruteEngine.PREF, MODE_PRIVATE).edit()
-                .putBoolean(BruteEngine.K_ENABLED, true).apply();
-        if (!running) {
-            running = true;
-            handler.removeCallbacks(tick);
-            handler.post(tick);
-        }
+        // 先把前台通知挂上，再在后台线程做 su/dumpsys 这类慢活，避免 5 秒超时
         startForeground(NOTIFICATION_ID, buildNotification());
+        running = true;
+        if (worker != null) {
+            worker.removeCallbacks(tick);
+            worker.post(new Runnable() {
+                @Override
+                public void run() {
+                    BruteEngine.stop(BruteService.this);       // 清掉上次可能遗留的锁频与冻结
+                    getSharedPreferences(BruteEngine.PREF, MODE_PRIVATE).edit()
+                            .putBoolean(BruteEngine.K_ENABLED, true).apply();
+                    lastText = "正在准备…";
+                    updateNotification();
+                    tick.run();
+                }
+            });
+        }
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
         running = false;
-        handler.removeCallbacks(tick);
-        BruteEngine.stop(this);
+        if (worker != null) {
+            worker.removeCallbacks(tick);
+            // 让解冻/回滚在当前轮之后串行执行，完成后再退出线程
+            worker.post(new Runnable() {
+                @Override
+                public void run() {
+                    BruteEngine.stop(BruteService.this);
+                    if (workerThread != null) workerThread.quitSafely();
+                }
+            });
+        } else {
+            BruteEngine.stop(this);
+        }
         super.onDestroy();
     }
 

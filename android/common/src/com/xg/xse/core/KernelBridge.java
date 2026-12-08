@@ -9,6 +9,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ public final class KernelBridge {
 
     private static final Object LOCK = new Object();
     private static final Map<String, String> SNAPSHOT = new LinkedHashMap<String, String>();
+    private static File sSnapshotFile;
 
     private static volatile int sMode = MODE_UNKNOWN;
     private static volatile boolean sInited = false;
@@ -57,6 +59,9 @@ public final class KernelBridge {
             sKernelVersion = readFile("/proc/version");
             if (sKernelVersion == null) {
                 sKernelVersion = "unknown";
+            }
+            if (ctx != null) {
+                sSnapshotFile = new File(ctx.getFilesDir(), "kernel-snapshot.tsv");
             }
             sPlatform = firstNonNull(
                     readFile("/sys/devices/soc0/machine"),
@@ -258,16 +263,22 @@ public final class KernelBridge {
         }
     }
 
-    /** 把本次会话写过的节点全部还原。 */
+    /** 把本次会话写过的节点全部还原；失败的条目保留，下次还能重试。 */
     public static int rollbackAll() {
         int n = 0;
         synchronized (LOCK) {
-            for (Map.Entry<String, String> e : SNAPSHOT.entrySet()) {
+            Iterator<Map.Entry<String, String>> it = SNAPSHOT.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, String> e = it.next();
                 if (rawWrite(e.getKey(), e.getValue())) {
+                    it.remove();
                     n++;
                 }
             }
-            SNAPSHOT.clear();
+            if (SNAPSHOT.isEmpty() && sSnapshotFile != null) {
+                //noinspection ResultOfMethodCallIgnored
+                sSnapshotFile.delete();
+            }
         }
         return n;
     }
@@ -278,10 +289,17 @@ public final class KernelBridge {
         }
     }
 
-    /** 把快照落盘，供进程被杀后下次启动还原。 */
+    /** 把快照落盘，供进程被杀后下次启动还原。已有落盘快照时不覆盖，保留更早的原始值。 */
     public static void persist(Context ctx) {
+        if (ctx != null) {
+            synchronized (LOCK) {
+                if (sSnapshotFile == null) {
+                    sSnapshotFile = new File(ctx.getFilesDir(), "kernel-snapshot.tsv");
+                }
+            }
+        }
         synchronized (LOCK) {
-            if (SNAPSHOT.isEmpty()) {
+            if (SNAPSHOT.isEmpty() || sSnapshotFile == null || sSnapshotFile.exists()) {
                 return;
             }
             StringBuilder sb = new StringBuilder();
@@ -290,7 +308,7 @@ public final class KernelBridge {
             }
             FileOutputStream out = null;
             try {
-                out = new FileOutputStream(new File(ctx.getFilesDir(), "kernel-snapshot.tsv"));
+                out = new FileOutputStream(sSnapshotFile);
                 out.write(sb.toString().getBytes("UTF-8"));
                 out.flush();
             } catch (Throwable ignore) {
@@ -298,6 +316,33 @@ public final class KernelBridge {
                 closeQuietly(out);
             }
         }
+    }
+
+    /**
+     * 上次进程被杀/被系统回收时留下的锁频快照，启动后先还原一遍。
+     * 全部写回成功才删文件；失败保留，下一次有 root 时继续重试。
+     */
+    public static int restorePersisted(Context ctx) {
+        init(ctx);
+        File f;
+        synchronized (LOCK) {
+            f = sSnapshotFile;
+        }
+        if (f == null || !f.exists()) return 0;
+        List<String> lines = readLines(f.getAbsolutePath());
+        int total = 0, ok = 0;
+        for (String line : lines) {
+            if (line == null || line.length() == 0 || line.charAt(0) == '#') continue;
+            int tab = line.indexOf('\t');
+            if (tab <= 0 || tab + 1 >= line.length()) continue;
+            total++;
+            if (rawWrite(line.substring(0, tab), line.substring(tab + 1))) ok++;
+        }
+        if (total == 0 || ok == total) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+        return ok;
     }
 
     // ---------------------------------------------------------------- 场景
