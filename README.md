@@ -1,18 +1,18 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/assets/hero.svg" alt="XG SYSTEM ENGINE" width="100%">
 
 <br/>
 
-![Version](https://img.shields.io/badge/Windows-3.1.0-3EE08F?style=flat-square)
-![Android](https://img.shields.io/badge/Android-3.1.0-3DDC84?style=flat-square&logo=android)
+![Version](https://img.shields.io/badge/Windows-3.1.1-3EE08F?style=flat-square)
+![Android](https://img.shields.io/badge/Android-3.1.1-3DDC84?style=flat-square&logo=android)
 ![Platforms](https://img.shields.io/badge/Win7%20%7C%208%20%7C%2010%20%7C%2011%20%7C%20Android%204.4%2B-0078D4?style=flat-square&logo=windows)
 ![Footprint](https://img.shields.io/badge/idle-0.061%25%20CPU%20%C2%B7%2012MB-111111?style=flat-square)
 ![Telemetry](https://img.shields.io/badge/telemetry-zero-3EE08F?style=flat-square)
 
 **把常用的三件事放在最前面，高级能力一个都不删。**<br>
 一个 12MB 的 Windows 常驻守护，一套 Windows + Android 双端“打开就会用”的简洁首页。<br>
-2.2 默认只显示三个大按钮，点「高级工具」才进入原来的完整面板。3.1.0 双端同步加入「暴力模式」：游戏运行时每 30 秒压制后台并把 CPU/GPU/显存频率拉到硬件上限，关闭后逐项还原。
+2.2 默认只显示三个大按钮，点「高级工具」才进入原来的完整面板。3.1.0 双端同步加入「暴力模式」：游戏运行时每 30 秒压制后台并把 CPU/GPU/显存频率拉到硬件上限，关闭后逐项还原。3.1.1 加固还原逻辑：只唤醒本会话挂起的进程，Android 把 30 秒扫描移出主线程并支持崩溃后恢复频率快照。
 
 [下载发布版](https://github.com/XweXG/XGSystemEngine/releases/latest) ·
 [源码结构](#源码结构) ·
@@ -29,7 +29,7 @@ XG SYSTEM ENGINE（简称 **XSE**）是一个面向 Windows 与 Android 的**轻
 
 > **把操作系统的调度器、内存管理、GPU 偏好和电源策略，按你的真实负载重新排布。**
 
-Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版分别约 **84.5KB / 80.5KB**（3.1.0）。轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。2.2 把双端默认界面改成普通人能看懂的简洁首页：电脑端「一键加速 / 清理空间 / 保持常用软件」，手机端同样三张大卡片；原来的 8 个 Windows 标签页和 Android 后台、存储、温控等功能全部收进「高级工具」，功能没有删除。Android 2.3 进一步按厂商调度做适配：ColorOS 潮汐/极光、一加风驰游戏内核、跨品牌 ColorOS 移植、HyperOS / OriginOS / MagicOS 以及 Android Go / TV 盒子 / 手表，XSE 不再用一套策略硬盖，避免叠加后更卡。Android 2.4 继续补异形屏和刷机兼容：折叠屏展开/合起、卷轴屏伸展、LG Wing 旋转、双屏设备会按新 Configuration 重建布局；Lineage / GSI / 已解锁 Bootloader 等自定义系统不再盲写 `/sys`。Android 2.4.1 再补 ColorOS 16 繁星编译器识别：只识别、不执行 dexopt / 不清 ART 编译缓存、不打断 Java 到硬件的融合编译链。Android 2.5.0 加刷机救援台：异形屏/副屏/输入法诊断、系统设置入口、副屏面板和可选应急键盘，专门给刷了自定义 ROM/GSI 的玩机用户。3.1.0 双端加入暴力模式：游戏前台时每 30 秒扫进程表，非游戏进程降优先级/限 E 核/EcoQoS/低内存优先级/回收工作集（可选深度挂起），CPU、GPU 核心、显存/DDR 频率拉到硬件上限；关闭时唤醒进程并按快照还原频率。无 root 的 Android 只做系统允许的后台回收，明确标注锁频不可用，不伪装成功。
+Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11**；Android 端是零第三方依赖的 Java 应用，标准版与轻量版分别约 **84.5KB / 80.5KB**（3.1.1）。轻量版扩展到手表、Android TV、电视盒子、车机等能侧载 APK 的设备。2.2 把双端默认界面改成普通人能看懂的简洁首页：电脑端「一键加速 / 清理空间 / 保持常用软件」，手机端同样三张大卡片；原来的 8 个 Windows 标签页和 Android 后台、存储、温控等功能全部收进「高级工具」，功能没有删除。Android 2.3 进一步按厂商调度做适配：ColorOS 潮汐/极光、一加风驰游戏内核、跨品牌 ColorOS 移植、HyperOS / OriginOS / MagicOS 以及 Android Go / TV 盒子 / 手表，XSE 不再用一套策略硬盖，避免叠加后更卡。Android 2.4 继续补异形屏和刷机兼容：折叠屏展开/合起、卷轴屏伸展、LG Wing 旋转、双屏设备会按新 Configuration 重建布局；Lineage / GSI / 已解锁 Bootloader 等自定义系统不再盲写 `/sys`。Android 2.4.1 再补 ColorOS 16 繁星编译器识别：只识别、不执行 dexopt / 不清 ART 编译缓存、不打断 Java 到硬件的融合编译链。Android 2.5.0 加刷机救援台：异形屏/副屏/输入法诊断、系统设置入口、副屏面板和可选应急键盘，专门给刷了自定义 ROM/GSI 的玩机用户。3.1.0 双端加入暴力模式：游戏前台时每 30 秒扫进程表，非游戏进程降优先级/限 E 核/EcoQoS/低内存优先级/回收工作集（可选深度挂起），CPU、GPU 核心、显存/DDR 频率拉到硬件上限；关闭时唤醒进程并按快照还原频率。无 root 的 Android 只做系统允许的后台回收，明确标注锁频不可用，不伪装成功。3.1.1 加固：Windows 记录挂起 PID、AC/DC 分开快照、只还原实际锁过的 GPU 项；Android 记录冻结 PID、扫描移入后台线程、崩溃后恢复频率快照。
 
 ---
 
@@ -63,22 +63,20 @@ Windows 端是原生 C++17 引擎 + WPF 双目标界面，覆盖 **Win7–Win11*
 
 ## 下载
 
-> GitHub Releases 是主发布；飞书与蓝奏云是镜像。Windows 仍为 2.2.0；Android 2.5.0 为独立标签 [`v2.5.0-android`](https://github.com/XweXG/XGSystemEngine/releases/tag/v2.5.0-android)，避免把 Windows 2.2.0 误当成 2.5。校验和见 [`dist/release-2.2.0/SHA256SUMS-2.2.0.txt`](dist/release-2.2.0/SHA256SUMS-2.2.0.txt)。
+> GitHub Releases 是主发布；飞书云盘是同步备份。Windows 3.1.1 标签 [`v3.1.1-windows`](https://github.com/XweXG/XGSystemEngine/releases/tag/v3.1.1-windows)，Android 3.1.1 标签 [`v3.1.1-android`](https://github.com/XweXG/XGSystemEngine/releases/tag/v3.1.1-android)。校验和见 [`dist/SHA256SUMS-Windows-3.1.1.txt`](dist/SHA256SUMS-Windows-3.1.1.txt) 与 [`dist/android-3.1.1/SHA256SUMS-Android-3.1.1.txt`](dist/android-3.1.1/SHA256SUMS-Android-3.1.1.txt)。
 
 | 平台 | 文件 | 大小 | 适合谁 |
 |---|---|---:|---|
-| Windows 10 / 11 x64 | [`XSE-Setup-2.2.0-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Setup-2.2.0-Win10-11.exe) | **49.8 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
-| Windows 7 / 8.x x64 | [`XSE-Setup-2.2.0-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Setup-2.2.0-Win7-8.exe) | **3.0 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
-| Windows 10 / 11 便携 | [`XSE-Portable-2.2.0-Win10-11.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Portable-2.2.0-Win10-11.zip) | **71.2 MB** | 不想安装、放 U 盘即用 |
-| Windows 7 / 8 便携 | [`XSE-Portable-2.2.0-Win7-8.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.2.0/XSE-Portable-2.2.0-Win7-8.zip) | **2.3 MB** | 老系统绿色版 |
-| Android 标准版 2.5.0 | [`XSE-Full-2.5.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.5.0-android/XSE-Full-2.5.0.apk) | **64.5 KB** | Android 7.0+ 手机 / 折叠屏 / 平板 / 卷轴屏，异形屏 + 刷机救援 + 应急键盘 |
-| Android 轻量版 2.5.0 | [`XSE-Lite-2.5.0.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.5.0-android/XSE-Lite-2.5.0.apk) | **60.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 / 异形屏 |
+| Windows 10 / 11 x64 | [`XSE-Setup-3.1.1-Win10-11.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-windows/XSE-Setup-3.1.1-Win10-11.exe) | **3.42 MB** | 大多数 Windows 用户，自带 .NET 8，当前用户安装，不需要管理员 |
+| Windows 7 / 8.x x64 | [`XSE-Setup-3.1.1-Win7-8.exe`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-windows/XSE-Setup-3.1.1-Win7-8.exe) | **3.26 MB** | 老系统，需要 .NET Framework 4.8 + UCRT（KB2999226） |
+| Android 标准版 3.1.1 | [`XSE-Full-3.1.1.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-android/XSE-Full-3.1.1.apk) | **86.6 KB** | Android 7.0+ 手机 / 折叠屏 / 平板 / 卷轴屏，异形屏 + 刷机救援 + 应急键盘 |
+| Android 轻量版 3.1.1 | [`XSE-Lite-3.1.1.apk`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-android/XSE-Lite-3.1.1.apk) | **82.5 KB** | Android 4.4+ 老手机 / 手表 / TV / 盒子 / 车机 / 异形屏 |
 
-Android 2.5.0 源码包：[`XSE-Android-Source-2.5.0.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.5.0-android/XSE-Android-Source-2.5.0.zip)。Android 2.5.0 校验和：[`SHA256SUMS-2.5.0.txt`](https://github.com/XweXG/XGSystemEngine/releases/download/v2.5.0-android/SHA256SUMS-2.5.0.txt)。
+Windows 3.1.1 源码包：[`XSE-Windows-Source-3.1.1.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-windows/XSE-Windows-Source-3.1.1.zip)。Android 3.1.1 源码包：[`XSE-Android-Source-3.1.1.zip`](https://github.com/XweXG/XGSystemEngine/releases/download/v3.1.1-android/XSE-Android-Source-3.1.1.zip)。完整交付说明见 [`XSE-3.1.1-交付说明.md`](docs/XSE-3.1.1-交付说明.md)。
 
 ### 蓝奏云镜像
 
-> 2.2.0 以 GitHub Releases 与飞书目录为主；蓝奏云 2.2 上传后补到本节。以下是仍可用的旧版镜像。
+> 3.1.1 以 GitHub Releases 与飞书云盘为主，暂不新增蓝奏云镜像。以下是仍可用的旧版镜像。
 
 Android 1.1.0（旧版，保留）：
 
